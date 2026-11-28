@@ -1,7 +1,7 @@
 # AI Agent Goal 模式调研与多 Goal RSI 优化设计
 
 > 调研日期：2026-11-13｜性质：基于公开一手资料的设计分析，未对各产品运行实测。  
-> 关联：[多 Goal 驱动的 RSI 进化与验证方案](./多Goal驱动的RSI进化与验证方案.md)｜[RSI-ASR 迭代进化链路设计](./RSI-ASR迭代进化链路设计.md)
+> 关联：[多 Goal 驱动的 RSI 进化与验证方案](../design/multi-goal-rsi.zh.md)｜[RSI-ASR 迭代进化链路设计](../design/rsi-asr.zh.md)
 
 ## 1. 结论与范围
 
