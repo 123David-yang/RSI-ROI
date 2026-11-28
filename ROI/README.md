@@ -9,26 +9,26 @@
 
 | 模型类型 | 做什么 | 常见模型或路线 | 主要计算指标 | 相关评测数据与测试入口 |
 | --- | --- | --- | --- | --- |
-| **ASR：语音识别** | 语音转文字 | Whisper 小尺寸、Qwen3-ASR-0.6B、wav2vec 2.0、Conformer | WER ↓；CER ↓ | LibriSpeech；Common Voice；FLEURS；AISHELL-1；GigaSpeech |
-| **TTS：语音合成** | 文字生成语音 | VITS、Piper、SpeechT5、MMS-TTS | 固定 ASR 的 CER ↓；说话人嵌入余弦相似度 ↑（均为代理） | LJSpeech†；VCTK†；LibriTTS；AISHELL-3；Hi-Fi TTS† |
-| **VAD：语音活动检测** | 判断哪些时间段有人说话 | Silero VAD、小型卷积/循环网络 | 帧级 F1 ↑；漏检率 ↓（固定误报率） | AVA-Speech；DIHARD III‡；AMI‡；VoxConverse‡；AliMeeting‡ |
-| **AED / SED：声音事件检测** | 检测咳嗽、笑声、门铃、警报等事件及时间位置 | PANNs、AST、CRNN；全片分类与时间定位需要区分 | 事件级 F1 ↑（SED）；mAP ↑（片段分类） | DESED；MAESTRO Real；TUT Sound Events 2017；AudioSet（分类/强标注子集）；FSD50K（分类） |
-| **声学场景分类** | 判断办公室、街道、车内等环境 | 小型 CNN、音频 Transformer 分类器 | Accuracy ↑；Macro-F1 ↑ | TUT Acoustic Scenes 2017；TAU Urban Acoustic Scenes 2019；TAU Urban Acoustic Scenes 2020 Mobile；TAU Urban Acoustic Scenes 2022 Mobile；TAU Urban Acoustic Scenes 2024 Mobile（同系列不同版本） |
-| **KWS：关键词 / 唤醒词检测** | 识别唤醒词和固定语音指令 | DS-CNN、TC-ResNet、Speech Commands 分类器 | 误触发次数/小时 ↓；漏检率 ↓（固定阈值） | Google Speech Commands；Multilingual Spoken Words Corpus；Hey Snips；Mobvoi Hotwords；Hey Snapdragon（分类集转连续唤醒需另设协议） |
-| **LID：语言识别** | 判断音频使用什么语言 | ECAPA、MMS-LID | Accuracy ↑；Macro-F1 ↑ | VoxLingua107；FLEURS；Common Voice；MLS；NIST LRE（按可获得且获许可的版本） |
-| **说话人验证 / 识别** | 判断是否同一说话人，或在指定身份集合中识别 | ECAPA-TDNN、x-vector | EER ↓；minDCF ↓（验证任务） | VoxCeleb1；SITW；CN-Celeb；VOiCES；SdSV Challenge 2020（按各自 trial 协议） |
-| **说话人日志化** | 标出谁在什么时间说话 | pyannote、说话人嵌入与聚类；属于组合链路 | DER ↓；JER ↓ | AMI；DIHARD III；VoxConverse；AliMeeting；AISHELL-4 |
-| **说话人变化检测** | 找到说话人切换位置 | 时序分类器、说话人嵌入差异检测 | 边界 F1 ↑；边界时间 MAE ↓ | AMI‡；DIHARD III‡；VoxConverse‡；AliMeeting‡；AISHELL-4‡（由说话人区间派生） |
-| **重叠语音检测** | 判断是否有多人同时说话 | 语音分段模型、时序分类器 | 帧级 F1 ↑；AUPRC ↑ | AMI‡；DIHARD III‡；VoxConverse‡；AliMeeting‡；AISHELL-4‡（由重叠区间派生） |
-| **SER：语音情绪识别** | 识别情绪或情感维度 | HuBERT / wav2vec 2.0 加分类头 | UAR ↑；Macro-F1 ↑（分类设定） | IEMOCAP；MSP-Podcast；CREMA-D；RAVDESS；MELD（标签与说话人划分分别冻结） |
-| **副语言识别** | 识别笑、哭、叹气、语气及其他发声方式 | 音频编码器加多标签或时序分类头 | Macro-F1 ↑；mAP ↑（多标签设定） | VocalSound；NonSpeech7k；AudioSet 人声事件子集；ComParE 2013 Social Signals；ExVo（情感/发声子任务不同） |
-| **语音增强 / 降噪** | 降低噪声、提高语音清晰度 | RNNoise、DeepFilterNet、MetricGAN+ | SI-SDR ↑；STOI ↑（有干净参考） | VoiceBank+DEMAND；DNS Challenge 合成测试集；CHiME-3（配对模拟部分）；REVERB Challenge（模拟部分）；WHAM!（配对降噪设定） |
-| **语音分离** | 从混合录音中拆分不同说话人 | Conv-TasNet、SepFormer | SI-SDRi ↑；SDRi ↑（固定实现） | WSJ0-2mix；WSJ0-3mix；LibriMix；WHAM!；WHAMR!（WSJ 系列共享底层语料） |
-| **AEC：声学回声消除** | 抑制扬声器回声，保留近端人声 | 传统自适应滤波与小型神经回声消除模型 | ERLE ↑（远端单讲）；近端 SI-SDR ↑（有参考双讲） | AEC Challenge ICASSP 2021；AEC Challenge ICASSP 2022；AEC Challenge ICASSP 2023；2023 远端单讲子集‡；2023 双讲子集‡（后两项为同源子集） |
-| **强制对齐 / 时间戳模型** | 给已知转录分配词或音素时间位置 | CTC 对齐、MFA、Qwen3 ForcedAligner | 边界 MAE ↓；边界命中率@容差 ↑ | TIMIT；Buckeye；FA-Bench clean‡；FA-Bench noise‡；FA-Bench reverb‡（仅两类底层人工语料，不是五个独立来源） |
-| **标点与断句恢复** | 给 ASR 文本恢复标点和句界 | 小型 BERT / Transformer 序列标注器 | 标点 Macro-F1 ↑；句界 F1 ↑ | IWSLT 2011 标点恢复；TED2020‡；Europarl‡；SEAME†；AMI†（后四项需派生规则或金标核对） |
-| **语音质量评价** | 自动估计噪声、失真或主观听感 | DNSMOS、NISQA 等质量估计器 | SRCC ↑；RMSE ↓（对人工 MOS 标签） | BVCC；SOMOS；NISQA Corpus；PSTN Corpus；TCD-VoIP（按失真类型和评分尺度分别评估） |
-| **神经声码器** | 将声学表示转换成波形 | HiFi-GAN、轻量 Vocos 等路线 | 多分辨率 STFT loss ↓；LSD ↓（配对重建） | LJSpeech†；VCTK†；LibriTTS；AISHELL-3；Hi-Fi TTS†（冻结前端与留出说话人） |
+| **Automatic Speech Recognition (ASR)：语音识别** | 语音转文字 | Whisper 小尺寸、Qwen3-ASR-0.6B、wav2vec 2.0、Conformer | WER ↓；CER ↓ | LibriSpeech；Common Voice；FLEURS；AISHELL-1；GigaSpeech |
+| **Text-to-Speech (TTS)：语音合成** | 文字生成语音 | VITS、Piper、SpeechT5、MMS-TTS | 固定 ASR 的 CER ↓；说话人嵌入余弦相似度 ↑（均为代理） | LJSpeech†；VCTK†；LibriTTS；AISHELL-3；Hi-Fi TTS† |
+| **Voice Activity Detection (VAD)：语音活动检测** | 判断哪些时间段有人说话 | Silero VAD、小型卷积/循环网络 | 帧级 F1 ↑；漏检率 ↓（固定误报率） | AVA-Speech；DIHARD III‡；AMI‡；VoxConverse‡；AliMeeting‡ |
+| **Audio / Sound Event Detection (AED / SED)：声音事件检测** | 检测咳嗽、笑声、门铃、警报等事件及时间位置 | PANNs、AST、CRNN；全片分类与时间定位需要区分 | 事件级 F1 ↑（SED）；mAP ↑（片段分类） | DESED；MAESTRO Real；TUT Sound Events 2017；AudioSet（分类/强标注子集）；FSD50K（分类） |
+| **Acoustic Scene Classification：声学场景分类** | 判断办公室、街道、车内等环境 | 小型 CNN、音频 Transformer 分类器 | Accuracy ↑；Macro-F1 ↑ | TUT Acoustic Scenes 2017；TAU Urban Acoustic Scenes 2019；TAU Urban Acoustic Scenes 2020 Mobile；TAU Urban Acoustic Scenes 2022 Mobile；TAU Urban Acoustic Scenes 2024 Mobile（同系列不同版本） |
+| **Keyword Spotting (KWS)：关键词 / 唤醒词检测** | 识别唤醒词和固定语音指令 | DS-CNN、TC-ResNet、Speech Commands 分类器 | 误触发次数/小时 ↓；漏检率 ↓（固定阈值） | Google Speech Commands；Multilingual Spoken Words Corpus；Hey Snips；Mobvoi Hotwords；Hey Snapdragon（分类集转连续唤醒需另设协议） |
+| **Language Identification (LID)：语言识别** | 判断音频使用什么语言 | ECAPA、MMS-LID | Accuracy ↑；Macro-F1 ↑ | VoxLingua107；FLEURS；Common Voice；MLS；NIST LRE（按可获得且获许可的版本） |
+| **Speaker Verification / Identification：说话人验证 / 识别** | 判断是否同一说话人，或在指定身份集合中识别 | ECAPA-TDNN、x-vector | EER ↓；minDCF ↓（验证任务） | VoxCeleb1；SITW；CN-Celeb；VOiCES；SdSV Challenge 2020（按各自 trial 协议） |
+| **Speaker Diarization：说话人日志化** | 标出谁在什么时间说话 | pyannote、说话人嵌入与聚类；属于组合链路 | DER ↓；JER ↓ | AMI；DIHARD III；VoxConverse；AliMeeting；AISHELL-4 |
+| **Speaker Change Detection：说话人变化检测** | 找到说话人切换位置 | 时序分类器、说话人嵌入差异检测 | 边界 F1 ↑；边界时间 MAE ↓ | AMI‡；DIHARD III‡；VoxConverse‡；AliMeeting‡；AISHELL-4‡（由说话人区间派生） |
+| **Overlapped Speech Detection：重叠语音检测** | 判断是否有多人同时说话 | 语音分段模型、时序分类器 | 帧级 F1 ↑；AUPRC ↑ | AMI‡；DIHARD III‡；VoxConverse‡；AliMeeting‡；AISHELL-4‡（由重叠区间派生） |
+| **Speech Emotion Recognition (SER)：语音情绪识别** | 识别情绪或情感维度 | HuBERT / wav2vec 2.0 加分类头 | UAR ↑；Macro-F1 ↑（分类设定） | IEMOCAP；MSP-Podcast；CREMA-D；RAVDESS；MELD（标签与说话人划分分别冻结） |
+| **Paralinguistic Recognition：副语言识别** | 识别笑、哭、叹气、语气及其他发声方式 | 音频编码器加多标签或时序分类头 | Macro-F1 ↑；mAP ↑（多标签设定） | VocalSound；NonSpeech7k；AudioSet 人声事件子集；ComParE 2013 Social Signals；ExVo（情感/发声子任务不同） |
+| **Speech Enhancement / Denoising：语音增强 / 降噪** | 降低噪声、提高语音清晰度 | RNNoise、DeepFilterNet、MetricGAN+ | SI-SDR ↑；STOI ↑（有干净参考） | VoiceBank+DEMAND；DNS Challenge 合成测试集；CHiME-3（配对模拟部分）；REVERB Challenge（模拟部分）；WHAM!（配对降噪设定） |
+| **Speech Separation：语音分离** | 从混合录音中拆分不同说话人 | Conv-TasNet、SepFormer | SI-SDRi ↑；SDRi ↑（固定实现） | WSJ0-2mix；WSJ0-3mix；LibriMix；WHAM!；WHAMR!（WSJ 系列共享底层语料） |
+| **Acoustic Echo Cancellation (AEC)：声学回声消除** | 抑制扬声器回声，保留近端人声 | 传统自适应滤波与小型神经回声消除模型 | ERLE ↑（远端单讲）；近端 SI-SDR ↑（有参考双讲） | AEC Challenge ICASSP 2021；AEC Challenge ICASSP 2022；AEC Challenge ICASSP 2023；2023 远端单讲子集‡；2023 双讲子集‡（后两项为同源子集） |
+| **Forced Alignment / Timestamping：强制对齐 / 时间戳** | 给已知转录分配词或音素时间位置 | CTC 对齐、MFA、Qwen3 ForcedAligner | 边界 MAE ↓；边界命中率@容差 ↑ | TIMIT；Buckeye；FA-Bench clean‡；FA-Bench noise‡；FA-Bench reverb‡（仅两类底层人工语料，不是五个独立来源） |
+| **Punctuation Restoration / Sentence Segmentation：标点与断句恢复** | 给 ASR 文本恢复标点和句界 | 小型 BERT / Transformer 序列标注器 | 标点 Macro-F1 ↑；句界 F1 ↑ | IWSLT 2011 标点恢复；TED2020‡；Europarl‡；SEAME†；AMI†（后四项需派生规则或金标核对） |
+| **Speech Quality Assessment：语音质量评价** | 自动估计噪声、失真或主观听感 | DNSMOS、NISQA 等质量估计器 | SRCC ↑；RMSE ↓（对人工 MOS 标签） | BVCC；SOMOS；NISQA Corpus；PSTN Corpus；TCD-VoIP（按失真类型和评分尺度分别评估） |
+| **Neural Vocoding：神经声码器** | 将声学表示转换成波形 | HiFi-GAN、轻量 Vocos 等路线 | 多分辨率 STFT loss ↓；LSD ↓（配对重建） | LJSpeech†；VCTK†；LibriTTS；AISHELL-3；Hi-Fi TTS†（冻结前端与留出说话人） |
 
 可研究的切入口：口音与噪声适配、边界漏检、长停顿误触发、稀有声音、多人混说、伪标签清洗、小样本训练、蒸馏、量化以及链路组合。说话人相关任务可优先使用授权数据和匿名说话人编号。
 
@@ -36,20 +36,20 @@
 
 | 模型类型 | 做什么 | 常见模型或路线 | 主要计算指标 | 相关评测数据与测试入口 |
 | --- | --- | --- | --- | --- |
-| **通用文本 classifier** | 内容、主题、类别判定 | DistilBERT、MiniLM、轻量中文编码器 | Macro-F1 ↑；Accuracy ↑ | AG News；DBpedia-14；TREC-6；THUCNews†；20 Newsgroups |
-| **情感分类** | 正负面、情绪与态度判断 | 编码器分类头 | Macro-F1 ↑；Accuracy ↑ | SST-2；IMDb；Yelp Polarity；Amazon Polarity；ChnSentiCorp |
-| **意图识别 / 路由** | 判断用户意图并选择对应工具或业务流程 | 小型分类器、句向量加分类头 | Macro-F1 ↑；Accuracy ↑ | CLINC150；BANKING77；SNIPS；ATIS；MASSIVE（固定标签空间与未知意图规则） |
-| **NER：实体识别** | 提取人名、地点、机构和领域术语 | BERT-CRF、token classifier | 实体级 Micro-F1 ↑；实体级 Macro-F1 ↑ | CoNLL-2003；OntoNotes 5.0；WNUT-17；MSRA NER；CLUENER2020 |
-| **信息抽取** | 提取关系、事件与结构化字段 | 序列标注器、小型文本生成模型 | 结构化抽取 Micro-F1 ↑；字段 EM ↑ | TACRED；FewRel；DocRED；ACE 2005；SciERC（关系/事件任务分别计算） |
-| **Embedding：文本向量** | 语义相似度、聚类和召回 | MiniLM、E5、BGE 的小尺寸版本 | nDCG@10 ↑；Recall@100 ↑（检索设定） | BEIR SciFact；BEIR NFCorpus；BEIR FiQA；BEIR TREC-COVID；MS MARCO（使用可评分的 dev/test） |
-| **Reranker：重排** | 对检索候选再次排序 | MiniLM cross-encoder、小尺寸 BGE reranker | nDCG@10 ↑；MRR@10 ↑ | MS MARCO dev；TREC DL 2019；TREC DL 2020；BEIR SciFact；BEIR NFCorpus（固定首阶段候选池） |
-| **稀疏检索模型** | 生成用于词项检索的表示 | SPLADE 等学习式稀疏检索 | nDCG@10 ↑；Recall@100 ↑ | BEIR SciFact；BEIR NFCorpus；BEIR FiQA；BEIR TREC-COVID；MS MARCO（固定分词与索引） |
-| **抽取式问答** | 从给定材料中定位答案 | MiniLM / DistilBERT QA | EM ↑；Token-F1 ↑ | SQuAD 1.1；SQuAD 2.0；NewsQA；Natural Questions 短答案；CMRC2018（转换与多答案协议冻结） |
-| **文本摘要** | 压缩长文本并保留关键信息 | 小尺寸 T5、领域摘要模型 | ROUGE-L ↑；BERTScore-F1 ↑（代理） | CNN/DailyMail；XSum；SAMSum；Multi-News；LCSTS†（中文分词和测试划分固定） |
-| **机器翻译** | 将一种语言转换为另一种 | OPUS-MT / Marian、较小的多语言模型 | chrF++ ↑；SacreBLEU ↑ | WMT14；WMT16；WMT19；FLORES-200 devtest；IWSLT 2017（版本与语言对分别固定） |
-| **纠错与规范化** | 修正拼写、转写错误，规范数字或术语 | 序列标注、小型 encoder-decoder、规则与模型组合 | 纠错 F0.5 ↑；句级 EM ↑ | CoNLL-2014；BEA-2019；JFLEG；FCE；SIGHAN 2015（语法纠错/拼写子任务分别报告） |
-| **内容审核 classifier** | 识别垃圾内容、不当内容或业务违规 | 专用小型分类器 | Macro-F1 ↑；AUPRC ↑ | Jigsaw Toxic Comment；Civil Comments；HateXplain；OLID；SMS Spam Collection（不同审核定义不可直接合并） |
-| **专用小语言模型** | 在限定领域生成、调用工具或输出结构化结果 | Qwen3-0.6B、SmolLM、其他小尺寸开放模型 | 任务准确率 ↑（含 EM 设定）；pass@1 ↑（代码子任务） | MMLU；ARC-Challenge；GSM8K；HumanEval；MBPP（按子任务原生评分，不计算混合总分） |
+| **Text Classification：通用文本分类** | 内容、主题、类别判定 | DistilBERT、MiniLM、轻量中文编码器 | Macro-F1 ↑；Accuracy ↑ | AG News；DBpedia-14；TREC-6；THUCNews†；20 Newsgroups |
+| **Sentiment Classification：情感分类** | 正负面、情绪与态度判断 | 编码器分类头 | Macro-F1 ↑；Accuracy ↑ | SST-2；IMDb；Yelp Polarity；Amazon Polarity；ChnSentiCorp |
+| **Intent Classification / Routing：意图识别 / 路由** | 判断用户意图并选择对应工具或业务流程 | 小型分类器、句向量加分类头 | Macro-F1 ↑；Accuracy ↑ | CLINC150；BANKING77；SNIPS；ATIS；MASSIVE（固定标签空间与未知意图规则） |
+| **Named Entity Recognition (NER)：命名实体识别** | 提取人名、地点、机构和领域术语 | BERT-CRF、token classifier | 实体级 Micro-F1 ↑；实体级 Macro-F1 ↑ | CoNLL-2003；OntoNotes 5.0；WNUT-17；MSRA NER；CLUENER2020 |
+| **Information Extraction：信息抽取** | 提取关系、事件与结构化字段 | 序列标注器、小型文本生成模型 | 结构化抽取 Micro-F1 ↑；字段 EM ↑ | TACRED；FewRel；DocRED；ACE 2005；SciERC（关系/事件任务分别计算） |
+| **Text Embedding：文本向量表示** | 语义相似度、聚类和召回 | MiniLM、E5、BGE 的小尺寸版本 | nDCG@10 ↑；Recall@100 ↑（检索设定） | BEIR SciFact；BEIR NFCorpus；BEIR FiQA；BEIR TREC-COVID；MS MARCO（使用可评分的 dev/test） |
+| **Reranking：检索重排** | 对检索候选再次排序 | MiniLM cross-encoder、小尺寸 BGE reranker | nDCG@10 ↑；MRR@10 ↑ | MS MARCO dev；TREC DL 2019；TREC DL 2020；BEIR SciFact；BEIR NFCorpus（固定首阶段候选池） |
+| **Sparse Retrieval：稀疏检索** | 生成用于词项检索的表示 | SPLADE 等学习式稀疏检索 | nDCG@10 ↑；Recall@100 ↑ | BEIR SciFact；BEIR NFCorpus；BEIR FiQA；BEIR TREC-COVID；MS MARCO（固定分词与索引） |
+| **Extractive Question Answering：抽取式问答** | 从给定材料中定位答案 | MiniLM / DistilBERT QA | EM ↑；Token-F1 ↑ | SQuAD 1.1；SQuAD 2.0；NewsQA；Natural Questions 短答案；CMRC2018（转换与多答案协议冻结） |
+| **Text Summarization：文本摘要** | 压缩长文本并保留关键信息 | 小尺寸 T5、领域摘要模型 | ROUGE-L ↑；BERTScore-F1 ↑（代理） | CNN/DailyMail；XSum；SAMSum；Multi-News；LCSTS†（中文分词和测试划分固定） |
+| **Machine Translation：机器翻译** | 将一种语言转换为另一种 | OPUS-MT / Marian、较小的多语言模型 | chrF++ ↑；SacreBLEU ↑ | WMT14；WMT16；WMT19；FLORES-200 devtest；IWSLT 2017（版本与语言对分别固定） |
+| **Text Correction / Normalization：纠错与规范化** | 修正拼写、转写错误，规范数字或术语 | 序列标注、小型 encoder-decoder、规则与模型组合 | 纠错 F0.5 ↑；句级 EM ↑ | CoNLL-2014；BEA-2019；JFLEG；FCE；SIGHAN 2015（语法纠错/拼写子任务分别报告） |
+| **Content Moderation Classification：内容审核分类** | 识别垃圾内容、不当内容或业务违规 | 专用小型分类器 | Macro-F1 ↑；AUPRC ↑ | Jigsaw Toxic Comment；Civil Comments；HateXplain；OLID；SMS Spam Collection（不同审核定义不可直接合并） |
+| **Task-Specific Small Language Models：专用小语言模型** | 在限定领域生成、调用工具或输出结构化结果 | Qwen3-0.6B、SmolLM、其他小尺寸开放模型 | 任务准确率 ↑（含 EM 设定）；pass@1 ↑（代码子任务） | MMLU；ARC-Challenge；GSM8K；HumanEval；MBPP（按子任务原生评分，不计算混合总分） |
 
 可研究的切入口：领域难负例、类别不均衡、标签噪声、意图混淆、召回与排序错位、拒答校准、教师蒸馏，以及减少事实性错误。Embedding 和 reranker 的训练与评估应区分召回和排序职责。
 
@@ -57,19 +57,19 @@
 
 | 模型类型 | 做什么 | 常见模型或路线 | 主要计算指标 | 相关评测数据与测试入口 |
 | --- | --- | --- | --- | --- |
-| **图像 classifier** | 判断图像类别或质量 | MobileNet、EfficientNet、轻量 ViT | Top-1 Accuracy ↑；Macro-F1 ↑ | ImageNet-1k；CIFAR-10；CIFAR-100；Oxford-IIIT Pet；Flowers102 |
-| **目标检测** | 找出物体位置和类别 | YOLO 小尺寸、DETR 小型变体 | COCO mAP ↑；AP50 ↑ | COCO；Pascal VOC；Objects365；Open Images；VisDrone（忽略区域与类别映射固定） |
-| **语义分割** | 给每个像素标类别 | SegFormer-B0、轻量 U-Net | mIoU ↑；mAcc ↑ | ADE20K；Cityscapes；Pascal VOC 2012 segmentation；COCO-Stuff；CamVid |
-| **实例分割** | 区分同类物体的不同实例 | 小型实例分割网络 | Mask mAP ↑；Mask AP50 ↑ | COCO instance；LVIS；Cityscapes instance；Pascal VOC/SBD instance；BDD100K instance（标签与IoU协议固定） |
-| **OCR：文字识别** | 图像中的文字转成文本 | PP-OCR、TrOCR-small | CER ↓；WER ↓（文字识别子任务） | ICDAR 2013 recognition；ICDAR 2015 recognition；IIIT5K；SVT；IAM（检测裁剪/词与行级分别报告） |
-| **文档布局分析** | 检测标题、段落、表格和阅读顺序 | 布局检测模型、LayoutLM 系列组件 | 布局 mAP ↑；类别 Macro-F1 ↑ | DocLayNet；PubLayNet；DocBank；M6Doc；D4LA（部分类别或标注形式需转换‡） |
-| **表格结构识别** | 恢复行列、单元格和合并关系 | 专用表格检测与结构模型 | TEDS ↑；GriTS ↑（需可对应的结构金标） | PubTabNet；PubTables-1M；FinTabNet；SciTSR；ICDAR 2013 table（各自结构表示需适配‡） |
-| **姿态 / 关键点估计** | 定位人体或物体关键点 | 轻量姿态网络、关键点检测器 | PCK ↑；OKS-mAP ↑（对应标注适用时） | COCO Keypoints；MPII；CrowdPose；PoseTrack；Halpe（关键点定义与协议分别固定） |
-| **深度估计** | 从图像估计场景深度 | Depth Anything 小尺寸 | AbsRel ↓；RMSE ↓ | NYU Depth V2；KITTI Depth；DIODE；ETH3D；ScanNet（深度尺度及有效区域分别冻结） |
-| **目标跟踪** | 在视频中持续追踪物体 | 检测器与 ByteTrack 等跟踪算法组合 | HOTA ↑；IDF1 ↑ | MOT17；MOT20；DanceTrack；SportsMOT；KITTI Tracking |
-| **工业缺陷 / 视觉异常检测** | 找出少见缺陷和异常区域 | 小型视觉编码器、PatchCore 等特征方法 | 图像级 AUROC ↑；像素级 AUROC ↑ | MVTec AD；MVTec LOCO AD；VisA；BTAD；MPDD（需要定位标注的部分才计算像素指标） |
-| **图像超分 / 去噪 / 修复** | 提升清晰度或修复退化图像 | 小型超分网络、U-Net、轻量恢复网络 | PSNR ↑；SSIM ↑ | Set5（超分）；Set14（超分）；SIDD（去噪）；DND（去噪）；GoPro（去模糊）（子任务分别评估） |
-| **视频动作识别** | 识别视频中的动作或活动 | 小型时空网络、视频分类器 | Top-1 Accuracy ↑；Macro-F1 ↑ | UCF101；HMDB51；Kinetics-400；Something-Something V2；Diving48 |
+| **Image Classification：图像分类** | 判断图像类别或质量 | MobileNet、EfficientNet、轻量 ViT | Top-1 Accuracy ↑；Macro-F1 ↑ | ImageNet-1k；CIFAR-10；CIFAR-100；Oxford-IIIT Pet；Flowers102 |
+| **Object Detection：目标检测** | 找出物体位置和类别 | YOLO 小尺寸、DETR 小型变体 | COCO mAP ↑；AP50 ↑ | COCO；Pascal VOC；Objects365；Open Images；VisDrone（忽略区域与类别映射固定） |
+| **Semantic Segmentation：语义分割** | 给每个像素标类别 | SegFormer-B0、轻量 U-Net | mIoU ↑；mAcc ↑ | ADE20K；Cityscapes；Pascal VOC 2012 segmentation；COCO-Stuff；CamVid |
+| **Instance Segmentation：实例分割** | 区分同类物体的不同实例 | 小型实例分割网络 | Mask mAP ↑；Mask AP50 ↑ | COCO instance；LVIS；Cityscapes instance；Pascal VOC/SBD instance；BDD100K instance（标签与IoU协议固定） |
+| **Optical Character Recognition (OCR)：文字识别** | 图像中的文字转成文本 | PP-OCR、TrOCR-small | CER ↓；WER ↓（文字识别子任务） | ICDAR 2013 recognition；ICDAR 2015 recognition；IIIT5K；SVT；IAM（检测裁剪/词与行级分别报告） |
+| **Document Layout Analysis：文档布局分析** | 检测标题、段落、表格和阅读顺序 | 布局检测模型、LayoutLM 系列组件 | 布局 mAP ↑；类别 Macro-F1 ↑ | DocLayNet；PubLayNet；DocBank；M6Doc；D4LA（部分类别或标注形式需转换‡） |
+| **Table Structure Recognition：表格结构识别** | 恢复行列、单元格和合并关系 | 专用表格检测与结构模型 | TEDS ↑；GriTS ↑（需可对应的结构金标） | PubTabNet；PubTables-1M；FinTabNet；SciTSR；ICDAR 2013 table（各自结构表示需适配‡） |
+| **Pose / Keypoint Estimation：姿态 / 关键点估计** | 定位人体或物体关键点 | 轻量姿态网络、关键点检测器 | PCK ↑；OKS-mAP ↑（对应标注适用时） | COCO Keypoints；MPII；CrowdPose；PoseTrack；Halpe（关键点定义与协议分别固定） |
+| **Depth Estimation：深度估计** | 从图像估计场景深度 | Depth Anything 小尺寸 | AbsRel ↓；RMSE ↓ | NYU Depth V2；KITTI Depth；DIODE；ETH3D；ScanNet（深度尺度及有效区域分别冻结） |
+| **Object Tracking：目标跟踪** | 在视频中持续追踪物体 | 检测器与 ByteTrack 等跟踪算法组合 | HOTA ↑；IDF1 ↑ | MOT17；MOT20；DanceTrack；SportsMOT；KITTI Tracking |
+| **Industrial Defect / Visual Anomaly Detection：工业缺陷 / 视觉异常检测** | 找出少见缺陷和异常区域 | 小型视觉编码器、PatchCore 等特征方法 | 图像级 AUROC ↑；像素级 AUROC ↑ | MVTec AD；MVTec LOCO AD；VisA；BTAD；MPDD（需要定位标注的部分才计算像素指标） |
+| **Image Super-Resolution / Denoising / Restoration：图像超分 / 去噪 / 修复** | 提升清晰度或修复退化图像 | 小型超分网络、U-Net、轻量恢复网络 | PSNR ↑；SSIM ↑ | Set5（超分）；Set14（超分）；SIDD（去噪）；DND（去噪）；GoPro（去模糊）（子任务分别评估） |
+| **Video Action Recognition：视频动作识别** | 识别视频中的动作或活动 | 小型时空网络、视频分类器 | Top-1 Accuracy ↑；Macro-F1 ↑ | UCF101；HMDB51；Kinetics-400；Something-Something V2；Diving48 |
 
 可研究的切入口：特定设备和光照、低清晰度、长尾类别、漏检和误检、合成缺陷、主动标注及模型压缩。算法型组件可以作为可优化链路的一部分，不能都直接称为可微调神经模型。
 
@@ -77,12 +77,12 @@
 
 | 模型类型 | 做什么 | 常见模型或路线 | 主要计算指标 | 相关评测数据与测试入口 |
 | --- | --- | --- | --- | --- |
-| **图文 Embedding** | 文字检索图片、图片检索文字 | CLIP、SigLIP 的较小版本 | Recall@1 ↑；Recall@10 ↑ | Flickr8k；Flickr30k；COCO Captions；Multi30K；XM3600（检索方向与候选池固定） |
-| **图像描述** | 为图像生成说明 | BLIP-base、小型图文生成模型 | CIDEr ↑；SPICE ↑（有参考描述） | COCO Captions；Flickr8k；Flickr30k；nocaps；TextCaps |
-| **视觉问答** | 结合图像回答问题 | 小型 VLM、编码器与问答头 | 官方 VQA Accuracy ↑；EM ↑（适用时） | VQAv2；GQA；OK-VQA；A-OKVQA；TextVQA（按各自答案规范计算） |
-| **文档问答** | 根据文档图像和文字回答问题 | OCR + 检索 + 小模型，或专用文档模型 | ANLS ↑；EM ↑（适用时） | DocVQA；InfographicVQA；MP-DocVQA；DUDE；ChartQA（数值宽容与ANLS适用范围依官方协议） |
-| **音文 Embedding** | 用文本检索声音或进行音文匹配 | CLAP 等音文对比学习路线 | Recall@1 ↑；Recall@10 ↑ | AudioCaps；Clotho；MACS†；MusicCaps†；WavCaps†（后三项需定义留出检索集，WavCaps并非原生标准测试集） |
-| **音视频事件识别** | 结合画面与声音判断事件 | 音视频编码器与融合分类头 | 事件 F1 ↑；分类 Accuracy ↑（对应子任务） | AVE；LLP；VGGSound；MUSIC；EPIC-SOUNDS（时间定位/分类标注范围不同） |
+| **Image-Text Embedding：图文向量表示** | 文字检索图片、图片检索文字 | CLIP、SigLIP 的较小版本 | Recall@1 ↑；Recall@10 ↑ | Flickr8k；Flickr30k；COCO Captions；Multi30K；XM3600（检索方向与候选池固定） |
+| **Image Captioning：图像描述** | 为图像生成说明 | BLIP-base、小型图文生成模型 | CIDEr ↑；SPICE ↑（有参考描述） | COCO Captions；Flickr8k；Flickr30k；nocaps；TextCaps |
+| **Visual Question Answering：视觉问答** | 结合图像回答问题 | 小型 VLM、编码器与问答头 | 官方 VQA Accuracy ↑；EM ↑（适用时） | VQAv2；GQA；OK-VQA；A-OKVQA；TextVQA（按各自答案规范计算） |
+| **Document Question Answering：文档问答** | 根据文档图像和文字回答问题 | OCR + 检索 + 小模型，或专用文档模型 | ANLS ↑；EM ↑（适用时） | DocVQA；InfographicVQA；MP-DocVQA；DUDE；ChartQA（数值宽容与ANLS适用范围依官方协议） |
+| **Audio-Text Embedding：音文向量表示** | 用文本检索声音或进行音文匹配 | CLAP 等音文对比学习路线 | Recall@1 ↑；Recall@10 ↑ | AudioCaps；Clotho；MACS†；MusicCaps†；WavCaps†（后三项需定义留出检索集，WavCaps并非原生标准测试集） |
+| **Audio-Visual Event Recognition：音视频事件识别** | 结合画面与声音判断事件 | 音视频编码器与融合分类头 | 事件 F1 ↑；分类 Accuracy ↑（对应子任务） | AVE；LLP；VGGSound；MUSIC；EPIC-SOUNDS（时间定位/分类标注范围不同） |
 
 可研究的切入口：领域对齐、难负例、模态缺失、图文不一致、检索质量以及限制生成幻觉。多组件系统需要明确各组件与总资源的预算。
 
@@ -90,12 +90,12 @@
 
 | 模型类型 | 做什么 | 常见模型或路线 | 主要计算指标 | 相关评测数据与测试入口 |
 | --- | --- | --- | --- | --- |
-| **时间序列预测** | 预测销量、流量、能耗等未来数值 | Chronos-T5-tiny、小型 PatchTST、传统统计基线 | MAE ↓；RMSE ↓ | ETTh1；ETTm1；Electricity；Traffic；Weather（滚动窗口与预测长度固定） |
-| **时序异常检测** | 检测设备或业务指标异常 | 自编码器、小型时序网络、统计方法 | 事件级 F1 ↑；AUPRC ↑ | SMD；SMAP；MSL；SWaT；PSM（不使用会夸大结果的无说明 point-adjustment） |
-| **时序分类 / 事件检测** | 判断传感器片段所属状态或事件 | 1D CNN、TCN、小型 Transformer | Macro-F1 ↑；Accuracy ↑ | UCR ECG200；UCR FordA；UCR ElectricDevices；UEA BasicMotions；UEA UWaveGestureLibrary（类别/事件标注范围分别确认） |
-| **表格分类 / 回归** | 根据结构化特征分类或预测数值 | LightGBM、XGBoost、小型 MLP、表格专用模型 | Macro-F1 ↑（分类）；RMSE ↓（回归） | UCI Adult；UCI Bank Marketing；HIGGS；California Housing；UCI Abalone（不同子任务分别报告） |
-| **推荐召回 / 排序** | 匹配用户与物品，排序候选 | 双塔、小型排序网络、树模型 | Recall@20 ↑；nDCG@20 ↑ | MovieLens-1M；Amazon Reviews recommendation splits†；Yelp recommendation splits†；Gowalla；Last.fm（时间/用户划分与负例协议固定） |
-| **图模型** | 节点分类、连接预测和关系建模 | GCN、GraphSAGE、小型 GNN | Accuracy ↑；Macro-F1 ↑（节点分类） | Cora；CiteSeer；PubMed；ogbn-arxiv；ogbn-products（链路预测另设原生指标，不混算） |
+| **Time Series Forecasting：时间序列预测** | 预测销量、流量、能耗等未来数值 | Chronos-T5-tiny、小型 PatchTST、传统统计基线 | MAE ↓；RMSE ↓ | ETTh1；ETTm1；Electricity；Traffic；Weather（滚动窗口与预测长度固定） |
+| **Time Series Anomaly Detection：时序异常检测** | 检测设备或业务指标异常 | 自编码器、小型时序网络、统计方法 | 事件级 F1 ↑；AUPRC ↑ | SMD；SMAP；MSL；SWaT；PSM（不使用会夸大结果的无说明 point-adjustment） |
+| **Time Series Classification / Event Detection：时序分类 / 事件检测** | 判断传感器片段所属状态或事件 | 1D CNN、TCN、小型 Transformer | Macro-F1 ↑；Accuracy ↑ | UCR ECG200；UCR FordA；UCR ElectricDevices；UEA BasicMotions；UEA UWaveGestureLibrary（类别/事件标注范围分别确认） |
+| **Tabular Classification / Regression：表格分类 / 回归** | 根据结构化特征分类或预测数值 | LightGBM、XGBoost、小型 MLP、表格专用模型 | Macro-F1 ↑（分类）；RMSE ↓（回归） | UCI Adult；UCI Bank Marketing；HIGGS；California Housing；UCI Abalone（不同子任务分别报告） |
+| **Recommendation Retrieval / Ranking：推荐召回 / 排序** | 匹配用户与物品，排序候选 | 双塔、小型排序网络、树模型 | Recall@20 ↑；nDCG@20 ↑ | MovieLens-1M；Amazon Reviews recommendation splits†；Yelp recommendation splits†；Gowalla；Last.fm（时间/用户划分与负例协议固定） |
+| **Graph Models：图模型** | 节点分类、连接预测和关系建模 | GCN、GraphSAGE、小型 GNN | Accuracy ↑；Macro-F1 ↑（节点分类） | Cora；CiteSeer；PubMed；ogbn-arxiv；ogbn-products（链路预测另设原生指标，不混算） |
 
 可研究的切入口：时间漂移、样本缺失、长尾群体、负例构造、特征选择、概率校准和成本约束。时序任务须按时间切分，避免用未来信息优化过去预测。树模型和统计方法也能用于 ROI，但通常不属于 Hugging Face Transformers 模型；在此作为领域方向补充。
 
