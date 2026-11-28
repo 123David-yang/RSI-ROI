@@ -140,7 +140,7 @@
 
 ### 语音与音频
 
-- WER/CER 使用全语料累计编辑计数；VAD 固定采样步长与误报操作点。DER/JER 固定 collar、重叠计分和非语音区域规则。
+- WER/CER 使用全语料累计编辑计数；VAD 固定采样步长与误报操作点。DER/JER 固定 collar（参考说话边界周围的免评分容差窗口）、重叠计分和非语音区域规则；记录边界前后实际忽略时长，避免评分工具参数定义不同。
 - KWS 的误触发/小时需要连续音频；孤立词分类测试集只能先测其分类子任务，不能直接冒充连续唤醒性能。
 - 边界 MAE、命中率、PCK、事件 F1 都必须预先定义容差和匹配规则。普通 ASR 转录或自动对齐不等于人工时间边界真值。
 - TTS 的固定 ASR 错误率与说话人相似度只是可计算代理，不等于自然度或真实听感；声码器的谱损失同样不能单独证明听起来更好。语音质量预测模型的 SRCC/RMSE 要对照独立人工 MOS 标签，不能拿另一个预测器的分数充当真值。
@@ -152,22 +152,3 @@
 - 摘要、翻译和描述指标依赖参考文本与实现；分数提高不能独立证明事实正确。小语言模型的代码 pass@1 使用隔离的执行环境，其他任务使用其原生准确率/EM。
 - 检测/分割冻结 IoU、类别与忽略区间；PSNR/SSIM 固定颜色空间、尺度及边缘裁切。表格 TEDS/GriTS 需要对应格式或明确转换，不能直接跨标注格式比较。
 - 时间序列按时间划分，推荐任务固定候选与负采样；图任务区分节点、边与图级预测。广义类型没有一份通吃所有子任务的测试集。
-
-### 数据与评测的一手入口
-
-- 语音多任务：[SUPERB](https://superbbenchmark.org/)；语音语料：[OpenSLR](https://www.openslr.org/)。
-- 声音事件：[AudioSet](https://research.google.com/audioset/)；[DCASE](https://dcase.community/)；[DESED](https://github.com/turpaultn/DESED)。
-- 会议语音：[AMI](https://groups.inf.ed.ac.uk/ami/corpus/)；[DIHARD](https://dihardchallenge.github.io/)；[VoxConverse](https://github.com/joonson/voxconverse)。
-- 降噪与回声：[DNS Challenge](https://github.com/microsoft/DNS-Challenge)；[AEC Challenge](https://github.com/microsoft/AEC-Challenge)。
-- 对齐：[MFA 对齐评价说明](https://github.com/MontrealCorpusTools/Montreal-Forced-Aligner/blob/main/docs/source/user_guide/implementations/alignment_evaluation.md)；[FA-Bench](https://github.com/olewave/fa-bench)。
-- 语音质量：[NISQA](https://github.com/gabrielmittag/NISQA)；[MOS-Bench](https://wenchinhuang.com/sheet/mos-bench/)。
-- 文本检索：[BEIR 数据列表](https://github.com/beir-cellar/beir)；[MTEB](https://github.com/embeddings-benchmark/mteb)。
-- NLP 数据与评测：[GLUE](https://gluebenchmark.com/)；[SQuAD](https://rajpurkar.github.io/SQuAD-explorer/)；[SacreBLEU](https://github.com/mjpost/sacrebleu)。
-- 通用数据导航：[Hugging Face Datasets](https://huggingface.co/datasets)；[TensorFlow Datasets](https://www.tensorflow.org/datasets/catalog/overview)。
-- 视觉：[COCO](https://cocodataset.org/)；[MOTChallenge](https://motchallenge.net/)；[DocLayNet](https://github.com/DS4SD/DocLayNet)。
-- 文档结构：[PubTables-1M / GriTS](https://github.com/microsoft/table-transformer)；[DocVQA](https://www.docvqa.org/)。
-- 音文数据：[AudioCaps](https://audiocaps.github.io/)；[Clotho](https://github.com/audio-captioning/clotho-dataset)。
-- 时序：[UCR/UEA](https://www.timeseriesclassification.com/)；[Monash Forecasting Archive](https://forecastingdata.org/)；[OmniAnomaly/SMD](https://github.com/NetManAIOps/OmniAnomaly)。
-- 表格、推荐、图：[UCI](https://archive.ics.uci.edu/)；[MovieLens](https://grouplens.org/datasets/movielens/)；[Open Graph Benchmark](https://ogb.stanford.edu/docs/dataset_overview/)。
-
-清单核对日期：2026-11-28。数据许可、授权、下载地址和可用 split 需在选定具体实验后再核验；列入目录不代表已下载、已获全部使用权限或已经跑通。
