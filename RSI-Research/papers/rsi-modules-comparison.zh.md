@@ -214,3 +214,7 @@ flowchart TD
 6. Zhang et al. **Agentic Context Engineering**. [v3](https://arxiv.org/html/2510.04618v3)，§3、§4。
 7. Wang et al. **Voyager**. [v2](https://arxiv.org/html/2305.16291v2)，§2、§3.1、附录 A、B.1。
 8. Zhao et al. **Absolute Zero**. [v3](https://arxiv.org/html/2505.03335v3)，§3、§4.1。
+
+## 13. Audio 模态补充
+
+新增 AudioRSI、EvoAudio 和 SI-SDA 的技术路线、八模块映射及 ASR 应用边界，见 [Audio 模态专题](audio-rsi.zh.md)。
