@@ -8,7 +8,7 @@
 
 **Recursive Self-Improvement & Recursive Other-Improvement**
 
-[Research direction](RSI-Research/design/research-direction.zh.md) · [Experiment template](RSI-Template/goal.zh.txt) · [Cross-task evolution](RSI-Research/design/multi-goal-rsi.zh.md) · [ASR design](ROI/ASR/design.zh.md) · [Privacy and publication](PUBLICATION.md)
+[Research direction](RSI-Research/design/research-direction.zh.md) · [Experiment template](RSI-Template/goal.zh.txt) · [Cross-task evolution](RSI-Research/design/multi-goal-rsi.zh.md) · [ASR design](ROI/ASR/design.zh.md)
 
 **Research design stage · Maintained by David**
 
@@ -51,11 +51,10 @@ RSI-ROI/
 │   ├── papers/               Literature and related mechanisms
 │   └── design/               Research direction, modules and multi-Goal designs
 ├── RSI-Template/             Plain-text templates (.txt)
-├── ROI/                      Improving other models with large models
-│   ├── ASR/                  First application: speech recognition
-│   └── experiments/          Experiment organization
-├── PUBLICATION.md            Privacy and publication scope
-└── CHANGELOG.md              Change log
+└── ROI/                      Improving other models with large models
+    ├── ASR/                  First application: speech recognition
+    └── experiments/          Experiment organization
+
 ```
 
 ## Core questions
@@ -88,6 +87,7 @@ The linked research documents below are currently in Chinese.
 
 | Document | Contents |
 | --- | --- |
+| [ROI model and task catalog](ROI/ROI.md) | Candidate small-model and domain-task directions (Chinese) |
 | [Research direction](RSI-Research/design/research-direction.zh.md) | The two improvement paths, the role of Goal mode, and the first ASR study |
 | [Experiment Goal template](RSI-Template/goal.zh.txt) | Objectives, budgets, search spaces, stopping rules, and experiment records |
 | [Eight RSI modules and template analysis](RSI-Research/design/system-modules.zh.md) | System responsibilities, the recursive loop, and extensions to the template |
@@ -131,6 +131,5 @@ Experiments should preserve evaluation protocols, data lineage, parent–child v
 
 Start with the [research direction](RSI-Research/design/research-direction.zh.md), then use the [Goal template](RSI-Template/goal.zh.txt) to define a verifiable task. When discussing a method, include its hypothesis, applicable conditions, controls, costs, and counterexamples. Questions, corrections, and design discussions are welcome in [Issues](https://github.com/123David-yang/RSI-ROI/issues).
 
-See [Privacy and publication](PUBLICATION.md) for the scope of public material and the initial history review.
 
 Maintained by **David**.
