@@ -85,7 +85,7 @@ E₁ 与 E₂ 在相同资源下比较，并检查跨任务迁移与回归
 
 | 文档 | 内容 |
 | --- | --- |
-| [ROI 模型类型与方向清单](ROI/ROI.md) | 各领域可以改进的小模型和场景模型 |
+| [ROI 模型类型与方向清单](ROI/README.md) | 各领域可以改进的小模型和场景模型 |
 | [RSI-ROI 研究定位](RSI-Research/design/research-direction.zh.md) | 两条改进路径、Goal 的角色与首个 ASR 验证方向 |
 | [实验 Goal 模板](RSI-Template/goal.zh.txt) | 可复用的目标、预算、搜索空间、止损和实验记录规范 |
 | [RSI 系统八模块与模板分析](RSI-Research/design/system-modules.zh.md) | 系统职责、递归闭环及现有模板的扩展方向 |

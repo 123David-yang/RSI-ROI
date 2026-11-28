@@ -87,7 +87,7 @@ The linked research documents below are currently in Chinese.
 
 | Document | Contents |
 | --- | --- |
-| [ROI model and task catalog](ROI/ROI.md) | Candidate small-model and domain-task directions (Chinese) |
+| [ROI model and task catalog](ROI/README.md) | Candidate small-model and domain-task directions (Chinese) |
 | [Research direction](RSI-Research/design/research-direction.zh.md) | The two improvement paths, the role of Goal mode, and the first ASR study |
 | [Experiment Goal template](RSI-Template/goal.zh.txt) | Objectives, budgets, search spaces, stopping rules, and experiment records |
 | [Eight RSI modules and template analysis](RSI-Research/design/system-modules.zh.md) | System responsibilities, the recursive loop, and extensions to the template |
