@@ -8,7 +8,7 @@
 
 **Recursive Self-Improvement & Recursive Other-Improvement**
 
-[Research direction](docs/design/research-direction.zh.md) · [Experiment template](templates/goal.zh.md) · [Cross-task evolution](docs/design/multi-goal-rsi.zh.md) · [ASR design](docs/design/rsi-asr.zh.md) · [Privacy and publication](PUBLICATION.md)
+[Research direction](RSI-Research/design/research-direction.zh.md) · [Experiment template](RSI-Template/goal.zh.txt) · [Cross-task evolution](RSI-Research/design/multi-goal-rsi.zh.md) · [ASR design](ROI/ASR/design.zh.md) · [Privacy and publication](PUBLICATION.md)
 
 **Research design stage · Maintained by David**
 
@@ -47,13 +47,15 @@ After improving a task model, we will test whether the improver's methods transf
 RSI-ROI/
 ├── README.md                 Chinese overview
 ├── README.en.md              English overview
-├── docs/
-│   ├── research/             RSI literature and agent Goal reviews
-│   └── design/               Research direction, modules, multi-Goal and ASR designs
-├── templates/               Reusable experiment Goal template
-├── experiments/             Experiment organization and reproducibility requirements
+├── RSI-Research/             RSI research materials
+│   ├── papers/               Literature and related mechanisms
+│   └── design/               Research direction, modules and multi-Goal designs
+├── RSI-Template/             Plain-text templates (.txt)
+├── ROI/                      Improving other models with large models
+│   ├── ASR/                  First application: speech recognition
+│   └── experiments/          Experiment organization
 ├── PUBLICATION.md            Privacy and publication scope
-└── CHANGELOG.md              Research-document changes
+└── CHANGELOG.md              Change log
 ```
 
 ## Core questions
@@ -86,13 +88,13 @@ The linked research documents below are currently in Chinese.
 
 | Document | Contents |
 | --- | --- |
-| [Research direction](docs/design/research-direction.zh.md) | The two improvement paths, the role of Goal mode, and the first ASR study |
-| [Experiment Goal template](templates/goal.zh.md) | Objectives, budgets, search spaces, stopping rules, and experiment records |
-| [Eight RSI modules and template analysis](docs/design/system-modules.zh.md) | System responsibilities, the recursive loop, and extensions to the template |
-| [Multi-Goal RSI proposal](docs/design/multi-goal-rsi.zh.md) | Task switching, improver comparisons, diffs, transfer tests, and inheritance |
-| [RSI-ASR design](docs/design/rsi-asr.zh.md) | Data, training, evaluation, and iteration for speech recognition |
-| [Agent Goal mode review](docs/research/goal-modes.zh.md) | Public Goal mechanisms and proposed design improvements |
-| [RSI literature review](docs/research/rsi-survey.zh.md) | Representative studies, technical approaches, and a common analytical framework |
+| [Research direction](RSI-Research/design/research-direction.zh.md) | The two improvement paths, the role of Goal mode, and the first ASR study |
+| [Experiment Goal template](RSI-Template/goal.zh.txt) | Objectives, budgets, search spaces, stopping rules, and experiment records |
+| [Eight RSI modules and template analysis](RSI-Research/design/system-modules.zh.md) | System responsibilities, the recursive loop, and extensions to the template |
+| [Multi-Goal RSI proposal](RSI-Research/design/multi-goal-rsi.zh.md) | Task switching, improver comparisons, diffs, transfer tests, and inheritance |
+| [RSI-ASR design](ROI/ASR/design.zh.md) | Data, training, evaluation, and iteration for speech recognition |
+| [Agent Goal mode review](RSI-Research/papers/goal-modes.zh.md) | Public Goal mechanisms and proposed design improvements |
+| [RSI literature review](RSI-Research/papers/rsi-survey.zh.md) | Representative studies, technical approaches, and a common analytical framework |
 
 ## Eight system modules
 
@@ -127,7 +129,7 @@ Experiments should preserve evaluation protocols, data lineage, parent–child v
 
 ## Getting started and discussion
 
-Start with the [research direction](docs/design/research-direction.zh.md), then use the [Goal template](templates/goal.zh.md) to define a verifiable task. When discussing a method, include its hypothesis, applicable conditions, controls, costs, and counterexamples. Questions, corrections, and design discussions are welcome in [Issues](https://github.com/123David-yang/RSI-ROI/issues).
+Start with the [research direction](RSI-Research/design/research-direction.zh.md), then use the [Goal template](RSI-Template/goal.zh.txt) to define a verifiable task. When discussing a method, include its hypothesis, applicable conditions, controls, costs, and counterexamples. Questions, corrections, and design discussions are welcome in [Issues](https://github.com/123David-yang/RSI-ROI/issues).
 
 See [Privacy and publication](PUBLICATION.md) for the scope of public material and the initial history review.
 

@@ -8,7 +8,7 @@
 
 **Recursive Self-Improvement & Recursive Other-Improvement**
 
-[研究定位](docs/design/research-direction.zh.md) · [实验模板](templates/goal.zh.md) · [多任务进化](docs/design/multi-goal-rsi.zh.md) · [ASR 设计](docs/design/rsi-asr.zh.md) · [隐私与公开范围](PUBLICATION.md)
+[研究定位](RSI-Research/design/research-direction.zh.md) · [实验模板](RSI-Template/goal.zh.txt) · [多任务进化](RSI-Research/design/multi-goal-rsi.zh.md) · [ASR 设计](ROI/ASR/design.zh.md) · [隐私与公开范围](PUBLICATION.md)
 
 **研究设计阶段 · 中文笔记 · 维护者 David**
 
@@ -47,13 +47,15 @@ David 的个人研究笔记与实验设计：探索将递归改进的思想用�
 RSI-ROI/
 ├── README.md                 中文首页
 ├── README.en.md              English overview
-├── docs/
-│   ├── research/             RSI 文献与 Agent Goal 模式调研
-│   └── design/               研究定位、八模块、多 Goal 与 ASR 设计
-├── templates/               可复用实验 Goal 模板
-├── experiments/             实验组织与复现要求
+├── RSI-Research/             RSI 研究资料
+│   ├── papers/               论文与相关机制调研
+│   └── design/               研究定位、八模块与多 Goal 方案
+├── RSI-Template/             纯文本模板（.txt）
+├── ROI/                      大模型改进其他小模型
+│   ├── ASR/                  首个应用：语音识别设计
+│   └── experiments/          后续实验组织要求
 ├── PUBLICATION.md            隐私与公开范围
-└── CHANGELOG.md              研究资料变更记录
+└── CHANGELOG.md              变更记录
 ```
 
 ## 核心问题
@@ -84,13 +86,13 @@ E₁ 与 E₂ 在相同资源下比较，并检查跨任务迁移与回归
 
 | 文档 | 内容 |
 | --- | --- |
-| [RSI-ROI 研究定位](docs/design/research-direction.zh.md) | 两条改进路径、Goal 的角色与首个 ASR 验证方向 |
-| [实验 Goal 模板](templates/goal.zh.md) | 可复用的目标、预算、搜索空间、止损和实验记录规范 |
-| [RSI 系统八模块与模板分析](docs/design/system-modules.zh.md) | 系统职责、递归闭环及现有模板的扩展方向 |
-| [多 Goal RSI 方案](docs/design/multi-goal-rsi.zh.md) | 任务切换、改进器竞争、Diff、迁移验证和继承 |
-| [RSI-ASR 设计](docs/design/rsi-asr.zh.md) | 面向语音识别的数据、训练、评测和迭代链路 |
-| [Goal 模式调研](docs/research/goal-modes.zh.md) | 公开 Agent Goal 机制的比较及优化设计 |
-| [大模型 RSI 研究报告](docs/research/rsi-survey.zh.md) | 代表性文献、技术路线与统一分析框架 |
+| [RSI-ROI 研究定位](RSI-Research/design/research-direction.zh.md) | 两条改进路径、Goal 的角色与首个 ASR 验证方向 |
+| [实验 Goal 模板](RSI-Template/goal.zh.txt) | 可复用的目标、预算、搜索空间、止损和实验记录规范 |
+| [RSI 系统八模块与模板分析](RSI-Research/design/system-modules.zh.md) | 系统职责、递归闭环及现有模板的扩展方向 |
+| [多 Goal RSI 方案](RSI-Research/design/multi-goal-rsi.zh.md) | 任务切换、改进器竞争、Diff、迁移验证和继承 |
+| [RSI-ASR 设计](ROI/ASR/design.zh.md) | 面向语音识别的数据、训练、评测和迭代链路 |
+| [Goal 模式调研](RSI-Research/papers/goal-modes.zh.md) | 公开 Agent Goal 机制的比较及优化设计 |
+| [大模型 RSI 研究报告](RSI-Research/papers/rsi-survey.zh.md) | 代表性文献、技术路线与统一分析框架 |
 
 ## 系统的八个模块
 
@@ -125,7 +127,7 @@ E₁ 与 E₂ 在相同资源下比较，并检查跨任务迁移与回归
 
 ## 如何开始阅读或交流
 
-先读[研究定位](docs/design/research-direction.zh.md)，再根据[Goal 模板](templates/goal.zh.md)定义一个可验证的任务。讨论某个改进方法时，尽量说明假设、适用条件、对照、成本和反例；欢迎通过 [Issues](https://github.com/123David-yang/RSI-ROI/issues)讨论或指出文献与设计中的问题。
+先读[研究定位](RSI-Research/design/research-direction.zh.md)，再根据[Goal 模板](RSI-Template/goal.zh.txt)定义一个可验证的任务。讨论某个改进方法时，尽量说明假设、适用条件、对照、成本和反例；欢迎通过 [Issues](https://github.com/123David-yang/RSI-ROI/issues)讨论或指出文献与设计中的问题。
 
 公开内容与首次历史检查范围见[隐私与公开说明](PUBLICATION.md)。
 

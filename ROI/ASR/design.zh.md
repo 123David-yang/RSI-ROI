@@ -1,7 +1,7 @@
 # RSI-ASR：面向通用语音识别的递归迭代进化链路设计
 
 > 版本：v1.0｜日期：2026-11-12｜状态：研究与实现蓝图，尚未训练或验证  
-> 关联文档：[大模型 RSI 研究报告](../research/rsi-survey.zh.md)｜[多 Goal 驱动的 RSI 进化与验证方案](multi-goal-rsi.zh.md)
+> 关联文档：[大模型 RSI 研究报告](../../RSI-Research/papers/rsi-survey.zh.md)｜[多 Goal 驱动的 RSI 进化与验证方案](../../RSI-Research/design/multi-goal-rsi.zh.md)
 
 ## 0. 目标、约束与结论
 
