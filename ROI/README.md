@@ -107,21 +107,7 @@
 
 可研究的切入口：时间漂移、样本缺失、长尾群体、负例构造、特征选择、概率校准和成本约束。时序任务须按时间切分，避免用未来信息优化过去预测。树模型和统计方法也能用于 ROI，但通常不属于 Hugging Face Transformers 模型；在此作为领域方向补充。
 
-## 6. 场景任务怎么组合？
-
-| 场景 | 可以组合的模型或组件 |
-| --- | --- |
-| 语音助手 | VAD → ASR → 意图识别 → TTS；再考虑回声消除与轮次判断 |
-| 会议与访谈 | VAD → 说话人日志化 → ASR → 标点与摘要 |
-| 噪声与多人对话 | 降噪 / 分离 → 重叠检测 → 说话人模块 → ASR |
-| 副语言理解 | AED/SED、情绪识别、语气分类、时间定位 |
-| 知识库问答 | Embedding → 召回 → Reranker → 抽取或专用小模型 |
-| 文档处理 | OCR → 布局 → 表格 → 信息抽取与问答 |
-| 设备监测 | 时序异常检测、声音事件检测、视觉缺陷检测 |
-
-这是组件清单，不表示每个场景都应串联所有组件。先测单模块与端到端基线，再决定哪里值得改。
-
-## 7. 后续怎样变成 ROI Goal？
+## 6. 后续怎样变成 ROI Goal？
 
 现阶段只列方向，不启动任务。以后选定一个方向，再补齐：具体场景、模型起点、数据、主指标、冻结评测、不可退化项、预算和产物；按照 [Goal 纯文本模板](../RSI-Template/goal.zh.txt)形成可交给具体 Agent 的任务。
 
@@ -136,24 +122,7 @@
 
 这些是目标形式示例，具体数值必须在看到真实基线后确定。任务模型变好与改进器自身进化是两个层面，分别保留证据。
 
-## 8. 模型与资料入口
-
-以下仅为查找具体模型的入口，本次没有下载权重或执行模型：
-
-- [Hugging Face 任务总览](https://huggingface.co/tasks)
-- [Whisper-small](https://huggingface.co/openai/whisper-small) / [Qwen3-ASR-0.6B](https://huggingface.co/Qwen/Qwen3-ASR-0.6B)
-- [Silero VAD 原项目](https://github.com/snakers4/silero-vad) / [HF ONNX 转换版](https://huggingface.co/onnx-community/silero-vad)
-- [pyannote 说话人日志化](https://huggingface.co/pyannote/speaker-diarization-community-1)
-- [SpeechBrain 模型](https://huggingface.co/speechbrain) / [SUPERB 任务模型](https://huggingface.co/superb)
-- [MMS-TTS 英文模型](https://huggingface.co/facebook/mms-tts-eng)
-- [MiniLM 文本 Embedding](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) / [MiniLM Reranker](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)
-- [TrOCR-small](https://huggingface.co/microsoft/trocr-small-printed) / [SegFormer-B0](https://huggingface.co/nvidia/segformer-b0-finetuned-ade-512-512)
-- [CLIP](https://huggingface.co/openai/clip-vit-base-patch32) / [BLIP-base](https://huggingface.co/Salesforce/blip-image-captioning-base)
-- [Chronos-T5-tiny](https://huggingface.co/amazon/chronos-t5-tiny)
-
-上述分类是实用导航，未穷尽所有任务，也不是 Hugging Face 的逐字官方分类。真正开展实验时，再核对具体模型的大小、许可、访问条件、数据语言与是否支持所需训练方式。
-
-## 9. 现有设计与实验入口
+## 7. 现有设计与实验入口
 
 本目录用于大模型驱动其他任务模型的迭代研发：从错误诊断、候选实验到训练、评测和有效版本继承。
 
@@ -167,7 +136,7 @@
 共享方法见 [RSI 研究资料](../RSI-Research/README.md)，任务指令见 [纯文本 Goal 模板](../RSI-Template/goal.zh.txt)。
 
 
-## 10. 指标与数据使用要点
+## 8. 指标与数据使用要点
 
 ### 语音与音频
 
