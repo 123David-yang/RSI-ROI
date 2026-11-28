@@ -1,0 +1,40 @@
+# Local instructions and private handoff material
+AGENTS.md
+AGENTS.md.*
+**/AGENTS.md
+**/AGENTS.md.*
+.local/
+.private/
+
+# Credentials and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*
+*token*.txt
+*password*.txt
+
+# Local environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.cache/
+.DS_Store
+Thumbs.db
+
+# Large or generated research artifacts
+data/
+models/
+checkpoints/
+runs/
+outputs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.wav
+*.flac
+*.mp3
