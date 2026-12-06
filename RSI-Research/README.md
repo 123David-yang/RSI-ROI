@@ -11,4 +11,4 @@
 - [系统八模块](design/system-modules.zh.md)
 - [多 Goal 进化与验证](design/multi-goal-rsi.zh.md)
 
-可复制使用的纯文本模板放在 [RSI-Template](../RSI-Template/goal.zh.txt)；对其他小模型的应用设计与实验放在 [ROI](../ROI/README.md)。
+可复制使用的纯文本模板放在 [RSI-Template](../ROI/RSI-Template/goal.zh.txt)；对其他小模型的应用设计与实验放在 [ROI](../ROI/README.md)。

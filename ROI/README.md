@@ -101,7 +101,7 @@
 
 ## 6. 后续怎样变成 ROI Goal？
 
-现阶段只列方向，不启动任务。以后选定一个方向，再补齐：具体场景、模型起点、数据、主指标、冻结评测、不可退化项、预算和产物；按照 [Goal 纯文本模板](../RSI-Template/goal.zh.txt)形成可交给具体 Agent 的任务。
+现阶段只列方向，不启动任务。以后选定一个方向，再补齐：具体场景、模型起点、数据、主指标、冻结评测、不可退化项、预算和产物；按照 [Goal 纯文本模板](RSI-Template/goal.zh.txt)形成可交给具体 Agent 的任务。
 
 | 方向示例 | 可定义的任务目标 | 关键约束示例 |
 | --- | --- | --- |
@@ -121,10 +121,11 @@
 当前内容：
 
 - [ROI 实验 Goal 模板](roi-goal.zh.txt)：大模型作为改进器，优化其他任务模型；按“做 / 评 / 改 / 留”组织。
+- [RSI 实验 Goal 模板](RSI-Template/goal.zh.txt)：保留给 RSI 自主实验。
 - [任务定义：NV-ASR](tasks/nvasr.txt)：可直接复制的纯文本 Goal 规格。
 - [任务定义：说话人日志化](tasks/diarization.txt)：DER ≤ 1% 的可复制 Goal 规格。
 - [ASR 链路设计](tasks/ASR-design.zh.md)：数据、伪标签、训练、独立评测及回滚。
 
 目前仅有设计资料、任务定义与模板，尚未运行验证实验。后续可继续在 tasks/ 下新增任务；真实实验需先落实数据、许可、预算和冻结评测口径。
 
-共享方法见 [RSI 研究资料](../RSI-Research/README.md)，任务指令见 [纯文本 Goal 模板](../RSI-Template/goal.zh.txt)。
+共享方法见 [RSI 研究资料](../RSI-Research/README.md)，任务指令见 [纯文本 Goal 模板](RSI-Template/goal.zh.txt)。

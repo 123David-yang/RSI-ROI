@@ -8,7 +8,7 @@
 
 **Recursive Self-Improvement & Recursive Other-Improvement**
 
-[研究定位](RSI-Research/design/research-direction.zh.md) · [实验模板](RSI-Template/goal.zh.txt) · [ROI Goal 模板](ROI/roi-goal.zh.txt) · [多任务进化](RSI-Research/design/multi-goal-rsi.zh.md) · [首个场景：ASR 设计](ROI/tasks/ASR-design.zh.md)
+[研究定位](RSI-Research/design/research-direction.zh.md) · [实验模板](ROI/RSI-Template/goal.zh.txt) · [ROI Goal 模板](ROI/roi-goal.zh.txt) · [多任务进化](RSI-Research/design/multi-goal-rsi.zh.md) · [首个场景：ASR 设计](ROI/tasks/ASR-design.zh.md)
 
 **研究设计阶段 · 中文笔记 · 维护者 David**
 
@@ -52,8 +52,12 @@ RSI-ROI/
 ├── RSI-Research/             RSI 研究资料
 │   ├── papers/               论文与相关机制调研
 │   └── design/               研究定位、八模块与多 Goal 方案
-├── RSI-Template/             纯文本模板（.txt）
 └── ROI/                      大模型改进其他小模型
+    ├── README.md             方向清单与任务入口
+    ├── roi-goal.zh.txt       ROI 实验 Goal 模板
+    ├── RSI-Template/         RSI 自主实验模板
+    │   ├── goal.zh.txt
+    │   └── INDEX.txt
     └── tasks/                任务定义与 ASR / 说话人日志设计
         ├── nvasr.txt         NV-ASR 可复制指令
         ├── ASR-design.zh.md  首个验证场景：语音识别设计（切入点）
@@ -91,7 +95,7 @@ E₁ 与 E₂ 在相同资源下比较，并检查跨任务迁移与回归
 | --- | --- |
 | [ROI 模型类型与方向清单](ROI/README.md) | 各领域可以改进的小模型和场景模型 |
 | [RSI-ROI 研究定位](RSI-Research/design/research-direction.zh.md) | 两条改进路径、Goal 的角色与首个 ASR 验证方向 |
-| [实验 Goal 模板](RSI-Template/goal.zh.txt) | 可复用的目标、预算、搜索空间、止损和实验记录规范 |
+| [实验 Goal 模板](ROI/RSI-Template/goal.zh.txt) | 可复用的目标、预算、搜索空间、止损和实验记录规范 |
 | [ROI 实验 Goal 模板](ROI/roi-goal.zh.txt) | 大模型改进其他小模型的四元模块模板：做 / 评 / 改 / 留 |
 | [RSI 系统八模块与模板分析](RSI-Research/design/system-modules.zh.md) | 系统职责、递归闭环及现有模板的扩展方向 |
 | [多 Goal RSI 方案](RSI-Research/design/multi-goal-rsi.zh.md) | 任务切换、改进器竞争、Diff、迁移验证和继承 |
@@ -134,7 +138,7 @@ E₁ 与 E₂ 在相同资源下比较，并检查跨任务迁移与回归
 
 ## 如何开始阅读或交流
 
-先读[研究定位](RSI-Research/design/research-direction.zh.md)，再根据[Goal 模板](RSI-Template/goal.zh.txt)定义一个可验证的任务。讨论某个改进方法时，尽量说明假设、适用条件、对照、成本和反例；欢迎通过 [Issues](https://github.com/123David-yang/RSI-ROI/issues)讨论或指出文献与设计中的问题。
+先读[研究定位](RSI-Research/design/research-direction.zh.md)，再根据[Goal 模板](ROI/RSI-Template/goal.zh.txt)定义一个可验证的任务。讨论某个改进方法时，尽量说明假设、适用条件、对照、成本和反例；欢迎通过 [Issues](https://github.com/123David-yang/RSI-ROI/issues)讨论或指出文献与设计中的问题。
 
 
 维护者：**David**。
