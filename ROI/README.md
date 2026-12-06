@@ -120,7 +120,7 @@
 
 当前内容：
 
-- [ROI 实验 Goal 模板](roi-goal.zh.txt)：大模型作为改进器，优化其他任务模型；按“做 / 评 / 改 / 留”组织。
+- [ROI 实验 Goal 模板](roi-goal.zh.txt)：Goal 框架下的 ROI 模板；做 / 评 / 改 / 留；RSI 说明置于文末。
 - [RSI 实验 Goal 模板](RSI-Template/goal.zh.txt)：保留给 RSI 自主实验。
 - [任务定义：NV-ASR](tasks/nvasr.txt)：可直接复制的纯文本 Goal 规格。
 - [任务定义：说话人日志化](tasks/diarization.txt)：DER ≤ 1% 的可复制 Goal 规格。
