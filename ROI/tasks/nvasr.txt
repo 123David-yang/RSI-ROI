@@ -1,0 +1,408 @@
+NV-ASR：让 Whisper tiny 在转写中标注副语言事件（WESR-Bench）
+
+用 Whisper tiny 构建可复现的 NV-ASR：输入语音，输出带副语言标签的转写；标签遵循 WESR 21 标签与词位置协议（离散 [tag]、连续 <tag>...</tag>）。数据侧完成 Hugging Face 调研、获取、清洗与合成插入；训练侧完成 tokenizer 扩展、微调与消融；最终在冻结的 WESR-Bench 927 条音频上评测。产出两条可复用管线、完整实验账本与失败记录，而不是只追求一次分数。
+
+任务 id：nvasr
+版本：0.1.0
+创建日期：2026-11-28
+模板：Goal 模板
+基线模型：openai/whisper-tiny
+冻结评测：yfish/WESR-Bench
+
+你是本任务的执行 Agent。请在当前项目根目录工作。请先读第 0 节与第 9.1 节，写出 PLAN.md，然后在预算内实际执行数据、训练与评测；不要只输出计划。
+
+0. 背景与判断
+
+副语言（笑声、哭声、呼吸、叹气、咳嗽、清嗓、耳语、喊叫、唱歌等）在常规 ASR 转写中通常被丢弃。WESR 把这类问题定义为 word-level event-speech recognition：不要求秒级事件检测，而是要求在转写文本的正确词 / 词间位置插入标签，并区分两类事件：
+
+- 离散事件：[laughs]、[cough]、[sigh] 等，通常独立出现在词间或句间。
+- 连续事件：<laughing> ... </laughing>、<crying> ... </crying> 等，事件与语音重叠，标签包住受影响的词跨度。
+
+本任务要构建的是 NV-ASR（Non-Verbal ASR）：一个 Whisper tiny 模型，输入语音，输出「正确转写 + 正确标签 + 正确位置」。它不是单独的 SED 模型，也不是只做 clip 分类；标签必须和词序一起生成。
+
+为什么先做 tiny：WESR 官方模型未开源、训练规模大；tiny 可以在单卡甚至 CPU 上快速验证数据配方、tokenizer 方案和评测闭环。先证明「数据 + 训练」能产生可测的标签能力，再决定是否扩展模型或数据。
+
+已有基础：本机先前工作已固定 WESR 官方评测、保留 927 条参考、完成公开副语言数据调研，并记录了「候选召回高但误报多」「clip 标签不能当词位置金标」等失败经验。本任务应只读复用这些资产，独立核验后使用，不重复踩坑，也不把旧结论当成本轮结果。
+
+1. 目标
+
+主目标：在冻结的 WESR-Bench 上，把 whisper-tiny 的 NV-ASR 能力从零样本基线提升到可复现的可用基线，并交付两条可复用管线。
+
+P0 必须先测真实基线，然后在 PLAN.md 中冻结本轮目标。初始建议值如下（若基线非零，则改为「相对基线 +0.15 absolute Micro-F1」这类相对口径）：
+
+- 目标：combined Micro-F1 ≥ 0.40；Macro-F1 ≥ 0.15；21 个标签中至少 10 个 F1 > 0.05；至少 3 个连续标签 F1 > 0.10；去标签 ASR WER 相对零样本退化 ≤ 1.5 个百分点；自建无事件负例上每小时误标 ≤ 20。
+- 最低验收：combined Micro-F1 ≥ 0.25；Macro-F1 ≥ 0.08；至少 6 个标签 F1 > 0.03；WER 退化 ≤ 2.5 个百分点。
+- 如果 WESR 基线本身已有非零标签 F1，则以「绝对提升 + 配对 bootstrap 置信区间不跨 0」为主，不重复套用上面的绝对值。
+
+交付两条管线：
+
+1. 数据管线：HF 调研 → 许可核验 → 获取 → 清洗 → 真实 / 合成混合 → manifest / 校验。
+2. 训练管线：tokenizer 扩展 → 微调 → 推理 → WESR 官方评测 → 误差分析。
+
+同时产出至少 3 条可检验结论（见第 9 节实验矩阵），无论支持、不支持还是不确定，都要写清楚。
+
+2. 验收
+
+必须交付（缺一项视为未完成）：
+
+1. 文档：PLAN.md（目标 / 冻结口径 / 预算 / 路线 / 矩阵）、PROGRESS.md（状态 / 阻碍 / 决策）、EXPERIMENTS.md（唯一账本）、REPORT.md（最终报告）。
+2. 数据调研：至少 20 个候选的数据表，字段含 dataset id、revision、license、是否 gated、语言、时长 / 条数、标签体系、是否有时间戳、是否有转写、说话人 ID、音频权利、结论（采用 / 仅合成 / 仅测试 / 拒绝）。已知候选见第 9.2 节，但必须自行搜索补充，不得只抄名单。
+3. 数据管线：acquire / clean / synthesize / validate 四个可重跑脚本；manifest 含 hash、license、speaker / source 分组；质量报告；合成抽听记录。
+4. 训练管线：tokenizer 扩展与初始化脚本；训练配置；至少 4 个对照（zero-shot、text-tag、atomic-tag、mixed）；可复现命令；checkpoint 或明确的重跑方式。
+5. 评测：固定 WESR 官方 pin；未修改 eval.py；bracket / angle / combined 的 micro / macro / per-tag；baseline 与 candidate 对照；去标签 WER；负例误标；按 en / zh 拆分；按离散 / 连续拆分。
+6. 误差分析：位置错误、类别混淆、漏检、重复、幻觉、连续 span 边界；每类给例子与计数。
+7. 成本：下载、GPU / CPU 时长、训练 / 评测次数、人工听测时间。
+8. 结论：假设 H1-H3 的支持 / 不支持 / 不确定；完整实验谱系（哪些试过、为何放弃）；仍存活的未验证假设；下一轮建议。
+
+反作弊与审计：
+
+- 未在 WESR-Bench 上训练、微调、伪标注或选阈值。
+- 未修改官方 eval.py、标签表、pinyin / 规范化逻辑。
+- 未用测试集逐样本错误反复调参；WESR 访问次数与用途有记录。
+- 未伪造数据、标签、分数、成本；未把脚本自测当模型效果。
+- 未绕过 gated 数据条款；未上传或再分发未授权音频。
+- 合成数据与真实数据分轨报告，不用合成测试集代替 WESR。
+
+未达标时：给出约束调整建议（数据、预算、模型、标签体系、评测频率），但本轮已冻结的评测口径不得改动；明确写出「未达标」，不得用模糊表述。
+
+3. 时间 / 预算
+
+总时长：1 天（wall clock，按实际记录；跨天不隐藏）。
+
+算力与规模：
+
+- GPU：≤ 8 GPU·h（单卡 16GB 级别即可；tiny 很小）。
+- 训练 / 评测运行：≤ 12 次；单次 smoke ≤ 10 分钟；单次完整训练 ≤ 2 小时；单次 WESR 全量评测 ≤ 20 分钟。
+- 下载：≤ 20GB；磁盘：≤ 50GB；不调用付费 API。
+- CPU-only 时：只做 1 小时数据 smoke + 1-2 次短训练，明确标注「未完成 GPU 规模验证」。
+
+预算分配（按总预算比例）：
+
+- P0 冻结与基线：15%
+- P1 数据管线 + 首次训练：30%
+- P2 混合与消融：40%
+- P3 收敛、最终评测、报告：15%
+
+50% 预算时必须做一次决策点（见第 5 节）。所有成本记入 EXPERIMENTS.md，包括失败运行和下载时间。
+
+4. 约束
+
+0. 优先级：正确性优先、最小改动优先；最小改动优先主要适用于后半程收敛阶段。
+1. 评测冻结：WESR-Bench 只做验收。官方仓库 pin 为 Cr-Fish/WESR@2bd5cb3c51a47e9c777df213744a86416bd6a77f，eval/eval.py 的 SHA-256 为 690d9f1c2b040014647e5205a5958b6036387fc1a574a0174c69b4fb92be1311（执行时重新核验）。不得修改 eval.py、21 标签表、中文 pinyin、英文小写、标点规则、force_align_pred、position 映射。发现不一致先停下核对。
+2. 测试隔离：WESR 的音频、reference、逐样本错误不得进入训练 / 伪标注 / 阈值选择。迭代用自建 dev（NonverbalTTS 留出、合成 dev 或人工小集）；WESR 只在 P0、P1 中期、P3 最终各评一次，最多 3 次；每次记录用途。
+3. 数据许可：逐数据集记录 license、gating、来源、音频权利；不代替用户接受 gated 条款；不下载 / 上传未授权音频；不把音频、权重、完整数据提交 git；NC / SA 数据只按条款用于研究；商用结论必须另做许可核查。
+4. 模型：最终交付必须是 openai/whisper-tiny（约 39M）。可用 whisper-base 做对照，但不得用更大模型提分后 distill 冒充 tiny 的单模型结果；若做蒸馏，单列教师成本与 tiny 最终指标。
+5. 标签体系：只使用 WESR 的 21 个标签；不擅自增删、改名、合并；不把不支持的源标签塞进 other 混入监督；报告 supported subset 与全标签结果。
+6. 不破坏 ASR：去标签后的 WER 不得相对零样本显著退化；同时报告空转写率、标签幻觉、重复标签、推理延迟。不得用换更大模型来规避 tiny 的能力边界。
+7. 可复现：固定 seed、config、数据 manifest hash、代码 commit、依赖版本；训练日志保留；关键结论能回到 run_id。
+8. 禁止：训练 / 调参用 WESR；用测试集做 early stopping；用 TTS 合成音频当最终测试；把合成标签当人工金标；把「脚本跑通」当「模型有效」；把未支持的标签算进达标。
+
+5. 止损与升级
+
+全局最高优先级；与其他规则冲突时以此为准。
+
+1. 单方向连续 3 轮无提升：不得立即终止；写出该路线尚未被证伪的核心假设，针对它再做一次变体；仍无提升，停止该方向并归档，保留记录，允许后续复活。
+2. 单轮 smoke 失败超过 3 次：回滚到最近可用基线；不要在同一失败配置上反复烧预算。
+3. 预算消耗达 50% 仍未接近目标：输出中期复盘，并完成一次二选一决策——「当前最好方案的哪条支线值得再烧剩余预算的 30%」或「全部推翻重来，基于证据说明理由」；约束调整建议写入复盘，本轮口径绝不动。
+4. 禁止为追指标改动评测集、标签表、规范化或验收口径；发现即终止。
+5. 标签 F1 连续两轮为 0：先检查数据标签是否存在、tokenizer 是否把标签拆碎、decode 是否 skip_special_tokens、generate 是否 suppress 了新 token、embedding 是否初始化；不要盲目加算力。
+6. 去标签 WER 退化超过 3 个百分点：停止扩数据，先做 ASR-only / 冻结解码器 / LoRA / 降低标签损失权重对照，确认不是灾难性遗忘。
+7. 数据许可或 gating 阻塞：记录 BLOCKED，使用可用子集继续；不得绕过条款、不得伪造「已获授权」。
+8. 训练 loss 正常但评测无标签或标签乱序：优先怀疑评测格式（空格、标点、大小写、pinyin、标签大小写、连续标签闭合）而不是模型；用 10 条人工构造样本做端到端自测。
+
+6. 搜索空间
+
+0. 否定空间（已验证或先验不可行）
+
+- 不训练 WESR；不用测试集调参；不改 eval。
+- 不把纯文本 LLM 的「听起来像」当声学证据。
+- 不把 clip-level 分类标签直接当词位置金标。
+- 不用未对齐的 TTS 音频当真实分布。
+- 不把 [laughs] 与 <laughing> 混为一谈（离散 vs 连续）。
+- 不假设「标签越多越好」；负例与正例同等重要。
+- 不用未核验的 HF 数据集；不绕过 gating / license。
+
+1. 先验空间（优先验证）
+
+- tokenizer 扩展 + 合成插入 + real / synthetic 混合 + whisper-tiny 全参微调。
+- 离散事件插入词间停顿；连续事件叠加在词跨度上。
+- 负例比例 30-50%；按标签平衡采样。
+- P0 先验证 loss 能降、标签能生成，再扩量。
+
+2. 借鉴空间
+
+- 标点恢复 / 序列标注：inline label 的位置建模。
+- 说话人日志化：span 起止与重叠。
+- SED：事件声学特征、阈值、校准。
+- 机器翻译 inline tag / 受控生成：约束解码、标签词表。
+- 课程学习：先离散后连续、先易后难、先高频后长尾。
+
+3. 创造空间（若先验不足）
+
+- 两阶段：事件检测器 proposal + ASR 标签插入 / 重排。
+- 标签位置分类头（frame 或 word-level）与 Whisper 解码融合。
+- 合成数据 curriculum / 对抗式难负例。
+- 用 Whisper 的 timestamp token 辅助位置（不改变最终文本协议）。
+- 跨语言迁移（en ↔ zh）。
+
+7. 执行要求
+
+1. 复杂任务先 /plan：读模板、ASR 设计、WESR eval、先前报告；写 PLAN.md（目标、冻结口径、预算、路线、实验矩阵），再开工；首轮规划完成后允许边做边修正理解，不再要求预先想清楚。
+2. 进度写入 PLAN.md / PROGRESS.md / EXPERIMENTS.md：EXPERIMENTS.md 为唯一实验账本，每个实验一行——假设（注明来源：直觉 / 文献 / 历史失败 / 跨界类比）、配置、结果、当时的判断；每轮实验结束写入，无论成败。保证可审计、可复盘。
+3. 定位卡点：诊断 badcase → 提出假设 → 小规模验证 → 记入实验账本 → 回到诊断。每轮结束输出：本轮结论 / 违和感清单更新 / 下一步假设及理由。
+4. 用探针代替全量实验：用 smoke test 把每个假设的验证成本压到最低，如小批量数据、短训练步数、代理指标（dev 标签 F1 替代 WESR）。任何假设必须先过探针，探针不过不许上全量。
+5. 用假设组合投资，而不是单线程深挖：同时持有 3-4 条路线（数据、tokenizer、训练、解码各一），按证据动态调配预算——表现好的加码，差的减码但不清零（停止加注、保留记录、允许复活）。
+6. 强制分叉 + 强制收敛：每个周期（例如 5 轮）内自由发散，至少产出 3 个不同分支；周期末强制收敛：分支减半，被砍分支停止加注、保留记录、允许复活，留下的分支进入下一轮。先验命中且证据明确时可豁免分叉义务。
+7. 分阶段策略：总预算前半程以发散探索为主，后半程收敛到最优路线，转入最小改动微调。
+8. 设硬性决策点，不设软性进度汇报：每个决策点必须二选一——「当前最好方案的哪条支线值得再烧剩余预算的 30%」或「全部推翻重来，基于证据说出推翻理由」。每个决策点强制一次真正的选择，拖延成本显性化。
+
+8. 创造力
+
+1. 携带违和感：在解决具体问题前，先列出当前方案中「让你感到别扭」的细节，哪怕与当前目标无关。至少写 5 条，例如：标签是文本 token 而事件是声学；连续标签跨度很大；合成插入的边界不自然；tiny 容量有限；WESR 标签长尾严重；评测把标签对齐到词，可能奖励位置噪声；语言先验可能让模型只输出标签、不认真转写。每轮更新。
+2. 浸泡而非检索：动手前先广泛接触问题领域，优先读 WESR 论文 / README、先前的失败报告，听 20 条 WESR 样本（正 / 负 / 连续 / 离散），而不是只搜结论性答案。
+3. 跨界映射：至少从一个无关领域借用一个结构或机制来类比当前问题，并写明「这个领域是如何解决类似张力的」；借用的机制作为假设来源计入实验账本。
+4. 先做后懂：当全新灵感觉细节模糊时，不要等想清楚再动手。先跑通 1 小时数据的粗糙 pipeline，在修改和观察的循环中修正对问题的理解。允许问题理解与方案共同演化，但评测集与指标口径绝不随之变动。
+5. 保留无用信息：把暂时用不上的观察、失败的尝试、跑偏的想法显式记录进实验账本，禁止丢弃，并定期回看。看似不起眼的信息，可能是解题的方案。
+6. 终止前的变体再试：连续失败 3 轮后，先指出该路线尚未被证伪的核心假设，针对它再验证一次，仍无提升即停止归档。再试仅一次机会。
+
+9. 任务分解与管线
+
+以下顺序是建议，不是死板流程；但 P0 的冻结与基线必须先完成。
+
+9.1 P0：冻结与基线（约 15% 预算）
+
+- 读：Goal 模板、ASR 设计文档、WESR README / eval.py、先前的 WESR 报告与失败记录。
+- 固定 WESR 官方评测：仓库、commit、eval.py SHA、927 条参考；核验 en / zh 数量、21 标签、bracket / angle 结构；跑 scorer self-test；不要凭记忆重写评测。
+- 测 whisper-tiny zero-shot：转写、标签 F1（预期接近 0）、去标签 WER、空转写率、幻觉标签。
+- 在 PLAN.md 冻结：主指标、最低验收、dev / test、标签子集、WESR 访问次数、预算、实验矩阵。
+- 产出 baseline.json（含所有计数与配置）。
+
+9.2 数据管线 A：HF 调研、获取、清洗
+
+- HF 搜索关键词：paralinguistic、nonverbal、vocal burst、laughter、cry、breathing、cough、sigh、scream、whisper、event-speech、WESR。用 huggingface_hub 的 list_datasets / dataset card / API，不要只看网页摘要。
+- 已知候选（必须核验，不得盲信）：
+  - yfish/WESR-Bench：冻结测试，不训练。
+  - deepvk/NonverbalTTS：约 17 小时英语，转写内含副语言标签，人工复核；标注许可与音频来源许可可能冲突。
+  - xunyi/SMIIP-NV：约 33 小时中文，数据卡声明事件起止时间，gated，CC BY-NC-SA。
+  - maimai11/MNV_17：约 7.55 小时中文，17 类脚本化表演，gated，卡上 Apache-2.0。
+  - VocalSound（GitHub YuanGongND/vocalsound）：约 2.1 万条众包发声，6 类，clip 标签，无哭声。
+  - Nonspeech7k（Zenodo 6967442）：约 1 万条，7 类，clip 标签，无事件边界。
+  - AudioSet Strong：约 0.1 秒强标签，音频权利需单独核查。
+  - basis-ai/basis-conversations-1500：笑声候选，自定义许可，需人工审核访问。
+  - laion/vocal-bursts-clean、TTS-AGI/vocal-bursts：弱标签 / 聚合来源，不作为独立金标。
+- 表格字段：dataset id、revision、license、gated、languages、hours、clips、label set、timestamps、transcript、speaker id、audio rights、quality、decision。
+- 获取：只下允许的；记录 dataset revision、文件 hash、大小、下载时间；gated 未授权则 SKIP / BLOCKED，不代替用户接受条款。
+- 清洗：16kHz 单声道；0.5-30 秒；解码检查；时长 / 削波 / 静音 / 粗略 SNR；按音频 hash、转写 hash、source / speaker 去重；按 speaker / source 分组切分；语言识别；转写规范化；标签映射到 WESR 21 标签。
+- 不支持的源标签：丢弃或只保留音频作「无标签语音」，但若音频中明显存在未标注事件，不得把它当负例。
+- 输出：audio_manifest.jsonl、label_manifest.jsonl、license_registry.json、quality_report.json。
+
+9.3 数据管线 B：合成插入（本任务的重点）
+
+- 输入：带词级时间戳的语音（Whisper word_timestamps 起步；必要时 MFA / WhisperX），孤立发声片段（VocalSound、Nonspeech7k、AudioSet Strong、其他可用来源）。
+- 词级时间戳是合成位置的误差来源：抽 30 条检查边界误差；超过约 100ms 时改用 MFA / WhisperX，或把离散插入点限制在 VAD 静音段。
+- 离散事件：在词间停顿插入完整发声；[tag] 放在该词边界；确保不切断词。停顿不够长时换位置或轻微调整事件时长。
+- 连续事件：把发声以 -3 至 +6 dB SNR 叠加到词跨度上；<tag> 包住被覆盖的词；事件短于跨度则拉伸 / 重复，长于跨度则选更长跨度。
+- 多事件 / 拼接：把 2-4 段语音按自然停顿拼接，在段间插入离散事件；或在同一条语音的 1-3 个不同位置插入事件，标签按实际顺序写入。单条不超过 30 秒，避免标签密度与 WESR 分布失真。
+- 合成标签的位置由构造决定，不依赖模型预测；这是合成数据相对真实数据的核心优势，也是必须防止「分布不真实」的原因。
+- 负例：30-50% 纯语音无标签；5-10% 纯发声标签（可选）；不把未标注事件当负例。
+- 增强：gain、speed 0.9-1.1、轻噪声 / 混响；以不破坏事件可听性为限。
+- 质量门：标签数 = 插入数；转写与词序对齐；事件能量高于阈值；无削波；抽听 20 条并记录。
+- 输出：jsonl（audio.path、sentence、language、source、license、tags、mode、seed、duration）+ 音频；训练 / dev 按 speaker / source 分组；WESR 不参与。
+- 规模：P1 5-10 小时；P2 30-60 小时；按标签平衡，稀有标签过采样但设上限；报告 real:synthetic 比例与每标签计数。
+- 合成数据只用于训练 / 开发；最终结论以 WESR 真实验收；必须报告合成 dev 与 WESR 的差距，不能把合成集提升当成真实场景提升。
+
+9.4 训练管线
+
+- 模型：openai/whisper-tiny；WhisperProcessor / WhisperTokenizer。
+- 方案 A（对照）：文本标签，不扩词表；标签就是 [laughs] 等子词序列。
+- 方案 B（主）：扩展词表，为 21 个标签各加一个原子 token（例如 <|laughs|>）。确保 decode 不丢标签；resize embedding；用标签文本子词的均值初始化新 embedding；保存 tokenizer。
+- 关键坑：decode 的 skip_special_tokens；generate 的 suppress_tokens / begin_suppress_tokens；max_new_tokens；标签被拆成多 token；embedding 初始化；Whisper 的 language / task token；processor 与 tokenizer 不同步。
+- 训练：full fine-tune（tiny 很小）；bf16 / fp16；batch 16 起；lr 1e-5 至 5e-5；warmup 5%；1-3 epochs；grad clip；固定 seed；30 秒 padding；过滤超长。
+- 混合：先 synthetic-only 验证学习信号，再 real + synthetic；real:synthetic 至少对照 1:1、1:3、1:0。
+- 损失：交叉熵；可选标签 token 加权（不超过 2 倍）；标签 dropout；负例。
+- 解码：greedy 起步；beam 5 对照；标签重复惩罚；禁止空输出；清理控制 token。
+- 保存：checkpoint、tokenizer、config、metrics、git commit、数据 hash、运行命令。
+
+9.5 评测与误差分析
+
+- 官方 eval：evaluate(true_path, pred_path, config, eval_type="sequence", tag_type="by_type")；报告 bracket / angle / combined 的 micro、macro、per-tag；include_tags 使用官方 21 标签。
+- 自建：去标签 WER；空转写率；每小时标签数；负例误标；按 en / zh；按离散 / 连续；按标签频率分层。
+- 不确定性：按 utterance 分组 bootstrap（至少 1000 次）给 Micro-F1 差值 95% 区间；报告配对比较。
+- 误差：位置错（前 / 后一个词）、类别混淆（laughs / laughing / chuckle / giggle；cry / sobbing / crying；breathing / inhale / exhale / sigh）、漏检、重复、幻觉、连续 span 边界。
+- 污染：WESR 音频 hash 与训练集比对；检查源数据集与 WESR 的说话人 / 节目重叠；报告无法排除的预训练污染。
+- 每次 WESR 评测记录访问次数与用途；不得用逐样本错误反复调参。
+
+9.6 实验矩阵（总数 ≤ 12）
+
+1. 基线｜数据：无｜tokenizer：原始｜训练：零样本｜备注：WESR 第一次
+2. 文本标签可学｜数据：5h 合成｜tokenizer：不扩｜训练：1 epoch｜备注：对照 A
+3. 原子 token 更好｜数据：5h 合成｜tokenizer：扩展｜训练：1 epoch｜备注：对照 B
+4. 真实数据有帮助｜数据：5h 合成 + 1h 真实｜tokenizer：扩展｜训练：1 epoch｜备注：H2
+5. 混合比例｜数据：1:1 / 1:3 / 1:0｜tokenizer：扩展｜训练：1 epoch｜备注：H2
+6. 连续标签需要 span 合成｜数据：离散-only / 连续-only / 混合｜tokenizer：扩展｜训练：短训练｜备注：H3
+7. 负例比例｜数据：0 / 30 / 50%｜tokenizer：扩展｜训练：短训练｜备注：H2
+8. embedding 初始化｜数据：均值 / 随机｜tokenizer：扩展｜训练：短训练｜备注：收敛
+9. 解码｜数据：greedy / beam 5｜tokenizer：扩展｜训练：最好配置｜备注：推理
+10. 标签损失权重｜数据：1x / 2x｜tokenizer：扩展｜训练：最好配置｜备注：长尾
+11. 全量数据｜数据：real + 30-60h 合成｜tokenizer：扩展｜训练：2 epochs｜备注：候选
+12. 最终复核｜数据：最好候选｜tokenizer：扩展｜训练：固定｜备注：WESR 最后一次
+
+假设：
+
+- H1：原子标签 token 比文本标签序列更容易学，标签 F1 更高，序列更短。
+- H2：合成插入 + 真实数据优于仅真实或仅合成；稀有标签召回提升，且无事件语音上的误报不显著增加。
+- H3：连续标签必须用 span 合成才能学到；离散-only 训练在 angle 标签上接近 0。
+- H4（可选）：tokenizer 扩展不显著破坏去标签 WER。
+
+每个假设在 EXPERIMENTS.md 中一行，写清来源（直觉 / 文献 / 历史失败 / 跨界类比）。
+
+10. 关键实现细节
+
+10.1 WESR 格式与 pin
+
+- 官方 21 标签（以 eval.py 的 tags_1226_21 为准）：
+  singing, shouting, inhale, whispering, cough, laughs, laughing, crowd_laughter, exhale, chuckle, shout, sobbing, crying, cry, giggle, sigh, clear_throat, roar, scream, panting, breathing。
+- 连续标签子集：crying, laughing, panting, shouting, singing, whispering。
+- 离散用方括号 [tag]；连续用尖括号 <tag> ... </tag>；标签可以紧贴单词，也可以有空格；评测器会做 tokenize 与位置映射。
+- 参考格式示例（一行 WESR JSONL）：
+  {"audio": {"path": "wesr-en-00000.flac"}, "sentence": "Isabel? What's wrong? I was watching you during service. I want to go home, <whispering> but my boss has my passport. ... </whispering>"}
+- 本机既有 pin（执行时重新核验）：
+  - 仓库：https://github.com/Cr-Fish/WESR
+  - commit：2bd5cb3c51a47e9c777df213744a86416bd6a77f
+  - eval/eval.py SHA-256：690d9f1c2b040014647e5205a5958b6036387fc1a574a0174c69b4fb92be1311
+  - 参考集 SHA-256：85f55ad2e5c3dd225f98256a7ae7e842568a2837f6c211845cb50f0595904ac9
+  - 规模：927 条，en + zh；数据集卡声明 MIT；代码仓库在该 commit 无独立 LICENSE 文件；音频来源权利仍需单独核查。
+- 评测前强制检查 927 / 927 覆盖；官方 FileManager 会静默取交集，缺文件会伪造出好看的分数。
+- 不要重写评测器；如果必须适配输入格式，只做外层格式转换，并保留原始 reference / prediction hash。
+
+10.2 tokenizer 扩展配方（方案 B）
+
+    tags = ["singing", "shouting", "inhale", "whispering", "cough", "laughs",
+            "laughing", "crowd_laughter", "exhale", "chuckle", "shout",
+            "sobbing", "crying", "cry", "giggle", "sigh", "clear_throat",
+            "roar", "scream", "panting", "breathing"]
+
+    tok = AutoTokenizer.from_pretrained("openai/whisper-tiny")
+    new_tokens = ["<|" + t + "|>" for t in tags]
+    added = tok.add_tokens(new_tokens, special_tokens=False)
+    model.resize_token_embeddings(len(tok))
+
+    # 用标签文本的子词均值初始化新 embedding（decoder 输入 / 输出都要）
+    for t, token in zip(tags, new_tokens):
+        tid = tok.convert_tokens_to_ids(token)
+        sub_ids = tok.encode(t, add_special_tokens=False)
+        with torch.no_grad():
+            vec = model.get_input_embeddings().weight[sub_ids].mean(dim=0)
+            model.get_input_embeddings().weight[tid] = vec
+            model.get_output_embeddings().weight[tid] = vec
+
+自检：
+
+- tok.convert_tokens_to_ids("<|laughs|>") 是单个 id。
+- tok.decode([id]) 能还原标签文本。
+- 生成时 skip_special_tokens=False，再手动剥离 <|startoftranscript|>、<|en|>、<|zh|>、<|transcribe|>、<|notimestamps|>、<|endoftext|> 等控制 token。
+- 检查 generation_config 的 suppress_tokens / begin_suppress_tokens 是否包含新 token；必要时显式覆盖。
+- 用 3 条样本做「训练标签 -> tokenize -> decode -> 文本」闭环，确认不丢标签、不拆碎。
+
+10.3 合成插入伪代码
+
+    words = align_words(audio)          # [(text, start, end), ...]
+    event = load_event(tag)             # 单事件音频
+
+    if mode == "discrete":
+        gap = choose_inter_word_gap(words)
+        place(event, gap.center)
+        sentence = insert_tag_at(words, gap.index, "[" + tag + "]")
+
+    elif mode == "continuous":
+        i, j = choose_span(words)
+        overlay(event, words[i].start, words[j].end, snr_db=random.uniform(-3, 6))
+        sentence = wrap_span(words, i, j, "<" + tag + ">")
+
+    write_audio(mix)
+    write_jsonl(audio_path, sentence, language, tags=[tag], mode=mode, seed=seed)
+
+硬性检查：
+
+- 离散事件不能切断词；连续事件的 span 必须覆盖实际发声区间。
+- 事件能量不能低到听不见；也不能高到削波。
+- 合成标签必须与插入位置一一对应；录 seed 以便复现。
+- 抽听 20 条，分别覆盖笑 / 哭 / 呼吸 / 咳嗽 / 耳语 / 喊叫 / 无事件。
+
+10.4 数据 schema
+
+audio_manifest.jsonl：
+
+  sample_id, dataset_id, revision, split, audio_uri, sha256, duration_sec,
+  language, speaker_group, source_group, license_id, gating, tags_json,
+  synthesis_mode, seed, license_ok
+
+label_manifest.jsonl：
+
+  sample_id, raw_text, normalized_text, tags_json, tag_positions,
+  label_source, annotator_or_model_id, quality_tier, audit_status
+
+tag_positions 用「词索引 + 类型（discrete / continuous）+ 起止词索引」表示，便于回查位置错误。
+
+10.5 建议目录
+
+  runs/nvasr-001/
+  ├── PLAN.md
+  ├── PROGRESS.md
+  ├── EXPERIMENTS.md
+  ├── REPORT.md
+  ├── configs/
+  ├── src/
+  │   ├── survey_hf.py
+  │   ├── acquire.py
+  │   ├── clean.py
+  │   ├── synthesize.py
+  │   ├── validate_data.py
+  │   ├── extend_tokenizer.py
+  │   ├── train.py
+  │   ├── infer.py
+  │   ├── eval_wesr.py
+  │   └── analyze_errors.py
+  ├── manifests/
+  ├── results/
+  └── lineage/
+
+音频、权重、完整数据放仓库外或 gitignore 目录；仓库内只保留 manifest、配置、脱敏指标和可公开说明。
+
+11. 交付物与汇报格式
+
+REPORT.md 固定结构：
+
+1. 结论摘要：达标 / 未达标 / 不确定；一句话说清最强的证据与最大的限制。
+2. 冻结口径与基线：WESR pin、927 条覆盖、21 标签、baseline 计数。
+3. 数据：来源、许可、规模、合成配方、real:synthetic 比例、每标签计数、缺口。
+4. 方法：tokenizer 方案、模型、训练配置、解码、对照。
+5. 结果：主表（baseline vs candidate，bracket / angle / combined 的 micro / macro / per-tag）、消融、分语言、负例误标、去标签 WER。
+6. 误差分析：位置、类别、漏检、重复、幻觉、连续 span；每类例子与计数。
+7. 成本：下载、GPU / CPU、训练 / 评测次数、人工听测。
+8. 失败与限制：失败实验、数据缺口、污染风险、许可限制。
+9. 下一步：最有价值的 1-3 个实验，以及需要用户提供的数据 / 算力 / 授权。
+
+汇报纪律：
+
+- 不只报最好一次；所有 run（含失败）都在 EXPERIMENTS.md，REPORT 汇总时引用 run_id。
+- 不把「合成 dev 提升」说成「真实场景提升」；不把「脚本自测通过」说成「模型达标」。
+- 不把不同语言、不同标签类型、不同测试集的数字混成一个总分。
+- 所有表格给计数（TP / FP / FN），不只给 F1；小样本标签标注「证据不足」。
+
+参考
+
+- Goal 模板：仓库内 Goal 模板
+- ASR 迭代设计：仓库内 ASR 设计文档
+- 任务目录：仓库内任务目录
+- WESR 论文：WESR: Scaling and Evaluating Word-level Event-Speech Recognition, arXiv:2601.04508
+- WESR 官方仓库：https://github.com/Cr-Fish/WESR
+- WESR-Bench 数据集：https://huggingface.co/datasets/yfish/WESR-Bench
+- NonverbalTTS：https://huggingface.co/datasets/deepvk/NonverbalTTS
+- SMIIP-NV：https://huggingface.co/datasets/xunyi/SMIIP-NV
+- MNV-17：https://huggingface.co/datasets/maimai11/MNV_17
+- VocalSound：https://github.com/YuanGongND/vocalsound
+- Nonspeech7k：https://zenodo.org/records/6967442
+- AudioSet Strong：https://research.google.com/audioset/download_strong.html
+- Basis Conversations 1500：https://huggingface.co/datasets/basis-ai/basis-conversations-1500
+- 本机已有 WESR 资产（数据、官方评测副本、先前结果、公开数据调研、链路状态）：优先只读复用；具体路径由用户提供，若不存在则从 HF / GitHub 重新获取。

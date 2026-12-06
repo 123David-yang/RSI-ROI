@@ -2,7 +2,7 @@
 
 > 版本：v0.1｜状态：研究假设与实验设计，尚未实现或验证。  
 > 应用起点：ASR 与说话人日志化；概念也可迁移到其他任务。  
-> 关联：[RSI-ASR 迭代进化链路设计](../../ROI/ASR/design.zh.md)｜[大模型 RSI 研究报告](../papers/rsi-survey.zh.md)｜[Goal 模式调研与优化设计](../papers/goal-modes.zh.md)
+> 关联：[RSI-ASR 迭代进化链路设计](../../ROI/tasks/ASR-design.zh.md)｜[大模型 RSI 研究报告](../papers/rsi-survey.zh.md)｜[Goal 模式调研与优化设计](../papers/goal-modes.zh.md)
 
 ## 1. 核心想法
 

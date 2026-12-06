@@ -8,7 +8,7 @@
 
 **Recursive Self-Improvement & Recursive Other-Improvement**
 
-[Research direction](RSI-Research/design/research-direction.zh.md) · [Experiment template](RSI-Template/goal.zh.txt) · [Cross-task evolution](RSI-Research/design/multi-goal-rsi.zh.md) · [ASR design](ROI/ASR/design.zh.md)
+[Research direction](RSI-Research/design/research-direction.zh.md) · [Experiment template](RSI-Template/goal.zh.txt) · [Cross-task evolution](RSI-Research/design/multi-goal-rsi.zh.md) · [First testbed: ASR design](ROI/tasks/ASR-design.zh.md)
 
 **Research design stage · Maintained by David**
 
@@ -21,19 +21,21 @@
 David's personal research notes and experiment designs explore how large models can drive the iterative development of smaller task models, and how the improvement system itself can evolve through experimental feedback.
 
 - **RSI — Recursive Self-Improvement:** The improver proposes, validates, and retains changes to its own strategies, tools, or workflows.
-- **ROI — Recursive Other-Improvement:** A large model drives an experimental loop to improve other models, such as ASR systems. **Other** refers to the models being improved. ROI is a working term used in this project, rather than return on investment or an established field-wide label.
+- **ROI — Recursive Other-Improvement:** A large model drives an experimental loop to improve other task models; ASR is only the first testbed. **Other** refers to the models being improved. ROI is a working term used in this project, rather than return on investment or an established field-wide label.
 
 **Goal mode is one way to start and run experiments.** The central idea is the improvement loop, which can be implemented through goal mode, scripts, workflows, or other agent runtimes.
 
-The research documents are currently primarily in Chinese. They cover literature reviews, experiment instructions, system designs, and speech-task blueprints. A complete RSI system has not yet been implemented or validated.
+The research documents are currently primarily in Chinese. They cover literature reviews, experiment instructions, system designs, and the first testbed blueprint. A complete RSI system has not yet been implemented or validated.
 
-## First research question: can ASR move from 10% / 5% WER toward 1%?
+## One entry point: can ASR move from 10% / 5% WER toward 1%?
+
+ASR is only the first testbed, not the project's main line; the project studies the improvement mechanism itself, and ASR tests whether the loop holds.
 
 A large model analyzes errors, designs inexpensive probes, and selects data and training configurations. Fixed evaluations then determine which candidates are worth retaining. The 10% and 5% figures are illustrative starting points to be measured; approaching 1% is a research goal. Each experiment will freeze its specific threshold and acceptance protocol in advance.
 
 | Dimension | Current scope |
 | --- | --- |
-| First application | General speech recognition; languages and data distributions remain to be specified |
+| First testbed | General speech recognition (an entry point, not the project definition); languages and data distributions remain to be specified |
 | Model size | A single recognition model no larger than Whisper large |
 | Improvement paths | Data quality, sampling, training, self-training, and decoding |
 | Evidence | WER/CER, performance by data slice, repeated experiments, and total resource costs |
@@ -52,8 +54,10 @@ RSI-ROI/
 │   └── design/               Research direction, modules and multi-Goal designs
 ├── RSI-Template/             Plain-text templates (.txt)
 └── ROI/                      Improving other models with large models
-    ├── ASR/                  First application: speech recognition
-    └── experiments/          Experiment organization
+    └── tasks/                Task specs and ASR / diarization design
+        ├── nvasr.txt         Copy-ready NV-ASR instruction
+        ├── ASR-design.zh.md  First testbed: speech recognition design (entry point)
+        └── diarization.txt   Speaker diarization task (DER ≤ 1%)
 
 ```
 
@@ -92,7 +96,7 @@ The linked research documents below are currently in Chinese.
 | [Experiment Goal template](RSI-Template/goal.zh.txt) | Objectives, budgets, search spaces, stopping rules, and experiment records |
 | [Eight RSI modules and template analysis](RSI-Research/design/system-modules.zh.md) | System responsibilities, the recursive loop, and extensions to the template |
 | [Multi-Goal RSI proposal](RSI-Research/design/multi-goal-rsi.zh.md) | Task switching, improver comparisons, diffs, transfer tests, and inheritance |
-| [RSI-ASR design](ROI/ASR/design.zh.md) | Data, training, evaluation, and iteration for speech recognition |
+| [First testbed: ASR design](ROI/tasks/ASR-design.zh.md) | Data, training, evaluation, and iteration for speech recognition |
 | [Agent Goal mode review](RSI-Research/papers/goal-modes.zh.md) | Public Goal mechanisms and proposed design improvements |
 | [RSI literature review](RSI-Research/papers/rsi-survey.zh.md) | Representative studies, technical approaches, and a common analytical framework |
 
@@ -111,7 +115,9 @@ These are the responsibility boundaries used in this project. They do not requir
 
 ## Current research direction
 
-Our first study asks whether iterative experiments can move an ASR baseline with 10% or 5% WER toward 1% on a specified distribution. Sub-1% WER remains a more ambitious follow-up direction. Actual baselines and acceptance thresholds must be frozen before experiments; no target has been achieved yet. The recognition model is limited to the size of Whisper large, and inference latency is not the primary constraint.
+The project's main line is the recursive improvement mechanism driven by large models: whether the task model improves, whether the improver becomes better at improving, and whether experience transfers across tasks. ASR is only the first testbed, not the whole project; it tests whether the data–training–evaluation–inheritance loop holds.
+
+In the ASR testbed, our first study asks whether iterative experiments can move a baseline with 10% or 5% WER toward 1% on a specified distribution. Sub-1% WER remains a more ambitious follow-up direction. Actual baselines and acceptance thresholds must be frozen before experiments; no target has been achieved yet. The recognition model is limited to the size of Whisper large, and inference latency is not the primary constraint.
 
 We then plan to test improvements to the improver itself, including transfer from ASR experiments to speaker diarization under equal budgets. Gains in the task model and gains in the improver are evaluated separately.
 
@@ -122,7 +128,7 @@ Experiments should preserve evaluation protocols, data lineage, parent–child v
 - [x] Review RSI literature and agent Goal mechanisms.
 - [x] Define the experiment Goal template and eight-module framework.
 - [x] Design multi-Goal version comparisons, diffs, and transfer evaluation.
-- [x] Draft the RSI-ASR experiment blueprint.
+- [x] Draft the first testbed (ASR) experiment blueprint.
 - [ ] Specify initial data, licenses, baseline models, and budgets.
 - [ ] Implement a small-scale ROI experiment and publish reproducible results and failures.
 - [ ] Compare parent and candidate improvers, including transfer and old-task regressions.

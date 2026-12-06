@@ -1,0 +1,365 @@
+说话人日志化：把 DER 推进到 1%（SPK-DIAR）
+
+任务 id：diarization
+版本：0.1.0
+创建日期：2026-11-28
+模板：Goal 模板
+基线管线：pyannote/speaker-diarization-3.1（可替换，P0 冻结）
+冻结评测：P0 冻结的目标数据集 + DER 协议
+
+你是本任务的执行 Agent。请在当前项目根目录工作。请先读第 0 节与第 9.1 节，写出 PLAN.md，然后在预算内实际执行数据、训练与评测；不要只输出计划。
+
+0. 背景与判断
+
+说话人日志化（speaker diarization）回答「谁在什么时候说话」，输出按时间排列的说话人 turn。典型链路是：VAD → 语音分段 → 说话人嵌入 → 聚类 → 重分段（resegmentation）。它不是单个端到端模型，任何一环出错都会反映到 DER。
+
+DER =（漏检 miss + 误报 false alarm + 说话人混淆 confusion）/ 参考语音总时长。它高度依赖协议：collar、UEM、是否忽略重叠语音、说话人映射方式、是否使用 oracle VAD 或 oracle 说话人数。不写清这些条件，DER 数字不可比较。
+
+1% 是一个很低的数字。公开通用 benchmark（AMI、DIHARD III、VoxConverse 等）上的强基线通常远高于 1%；只有在目标分布被收窄（干净、近讲、说话人数少、重叠少）并且协议固定时，才有接近 1% 的可能。本任务禁止通过换测试集、去掉重叠、使用 oracle VAD / 说话人数来「达到」1%。P0 必须先给出真实基线，再判断 1% 是可达目标，还是需要调整目标分布。
+
+本任务沿用大模型驱动实验的方法：大模型驱动数据、训练、聚类与评测实验；保留实验账本、失败记录与版本谱系；任务模型变好与改进器自身进化分开报告。
+
+已有资料：Goal 模板提供骨架；ASR 设计文档提供数据、训练、评测与回滚的通用设计；多 Goal 方案把说话人日志化列为 ASR 之后的迁移目标。仓库目前没有说话人日志化的实现或结果，本任务从零建立可复现基线。
+
+1. 目标
+
+主目标：在 P0 冻结的目标分布上，把说话人日志化的 DER 从真实基线推进到 ≤ 1.0%，并交付两条可复用管线：数据管线 + 训练/调优管线。
+
+P0 必须先测真实基线，然后在 PLAN.md 中冻结：目标数据集、collar、UEM、重叠策略、说话人映射、主指标、最低验收、预算、实验矩阵。1% 只对冻结的目标分布生效，不得宣称「通用场景 1%」。
+
+初始建议（P0 后按真实基线修正并冻结）：
+
+- 目标：DER ≤ 1.0%；同时报告 miss、false alarm、confusion 三项分解，不能只报总分。
+- 辅助指标：JER；说话人数估计误差；按 session / 说话人数 / 重叠比例分层的 DER。
+- 诊断指标：oracle VAD、oracle 说话人数、oracle 边界下的 DER，单独报告，不进入主结果。
+- 如果基线本身已低于 1%，改为「相对基线再降 20% 且置信区间支持」这类相对口径，不重复套绝对值。
+- 如果 P0 基线远高于 1%，必须写可行性复盘：差距来自数据、重叠、说话人数、域偏移还是链路；给出分阶段路径（例如先 5% → 3% → 1%），但不得偷偷把 1% 改成更宽松的指标。
+
+交付两条管线：
+
+1. 数据管线：数据集调研 → 许可核验 → RTTM/UEM 清洗 → 按 session 分组 → manifest / 校验。
+2. 训练/调优管线：基线推理 → 分段/嵌入/聚类/重分段调优 → DER 评测 → 误差分析。
+
+同时产出至少 3 条可检验结论（见第 9.6 节），无论支持、不支持还是不确定，都要写清楚。
+
+2. 验收
+
+必须交付（缺一项视为未完成）：
+
+1. 文档：PLAN.md（目标 / 冻结口径 / 预算 / 路线 / 矩阵）、PROGRESS.md（状态 / 阻碍 / 决策）、EXPERIMENTS.md（唯一账本）、REPORT.md（最终报告）。
+2. 数据调研：至少 15 个候选数据集或镜像的表格，字段含名称、版本、license、gated、语言、时长、session 数、说话人数、重叠比例、RTTM/UEM 可得性、音频权利、结论（采用 / 仅诊断 / 拒绝）。已知候选见 9.2，但必须自行核验补充。
+3. 数据管线：acquire / clean / validate 可重跑脚本；RTTM、UEM、音频 manifest 含 hash、license、session / speaker 分组；质量报告。
+4. 基线：固定 pyannote 3.1（或经批准的替代）的版本、参数、推理命令；在冻结测试集上输出 RTTM；报告完整 DER 分解。
+5. 训练/调优管线：至少 4 个对照（基线、分段微调、嵌入微调、聚类/重分段）；配置、seed、checkpoint 或重跑命令；所有 run 的成本。
+6. 评测：DER 协议固定；miss / false alarm / confusion；JER；说话人数误差；按 session 与重叠分层；配对 bootstrap 置信区间；oracle 诊断单独表。
+7. 误差分析：漏检、误报、混淆、说话人数错、重叠段、短 turn、域偏移；每类给例子与计数。
+8. 结论：假设 H1-H4 的支持 / 不支持 / 不确定；完整实验谱系（哪些试过、为何放弃）；仍存活的未验证假设；下一轮建议。
+
+反作弊与审计：
+
+- 未在测试集上训练、微调、选阈值、选说话人数或做 early stopping。
+- 未修改 DER 的 collar、UEM、重叠策略或说话人映射；未换用更宽松的自定义指标。
+- 主结果未使用 oracle VAD、oracle 说话人数、oracle 边界或参考 RTTM 的任何信息。
+- 未把不同数据集、不同 collar、不同重叠策略的数字混成一个总分。
+- 未伪造数据、RTTM、分数、成本；未把脚本自测当模型效果。
+- 未绕过 gated 数据条款；未上传或再分发未授权音频；说话人身份已匿名化。
+
+未达标时：明确写「未达标」，给出最佳候选、差距分解、可行性判断与约束调整建议（数据、预算、目标分布、评测频率）；本轮已冻结的口径不得改动。
+
+3. 时间 / 预算
+
+总时长：2 天（wall clock，按实际记录；跨天不隐藏）。
+
+算力与规模：
+
+- GPU：≤ 16 GPU·h（单卡 16GB 级别即可；分段与嵌入模型都不大）。
+- 训练 / 评测运行：≤ 10 次；单次 smoke ≤ 15 分钟；单次完整调优 ≤ 3 小时；单次全量评测 ≤ 30 分钟。
+- 下载：≤ 30GB；磁盘：≤ 80GB；不调用付费 API。
+- CPU-only 时：只做 1-2 个 session 的基线 smoke 与评测闭环，明确标注「未完成 GPU 规模验证」。
+
+预算分配（按总预算比例）：
+
+- P0 协议冻结与基线：20%
+- P1 数据管线 + 基线诊断：30%
+- P2 分段/嵌入/聚类调优：35%
+- P3 收敛、最终评测、报告：15%
+
+50% 预算时必须做一次决策点（见第 5 节）。所有成本记入 EXPERIMENTS.md，包括失败运行和下载时间。
+
+4. 约束
+
+0. 优先级：正确性优先、最小改动优先；最小改动优先主要适用于后半程收敛阶段。
+1. 评测冻结：DER 的 collar、UEM、重叠策略、说话人映射、评分工具版本在 P0 冻结；不得中途修改。建议主协议：collar 0.25 秒、使用 UEM、skip_overlap=False（把重叠计入），另报 skip_overlap=True 作为辅助；最终以 PLAN.md 冻结为准。
+2. 测试隔离：测试集的音频、RTTM、UEM、逐 session 错误不得进入训练、阈值选择、说话人数选择或 early stopping。调参用 train/dev；测试只在 P0、P1 中期、P3 最终各评一次，最多 3 次，记录用途。
+3. 数据许可：逐数据集记录 license、gating、来源、音频权利；不代替用户接受 gated 条款；不下载 / 上传未授权音频；不把音频、权重、完整数据提交 git；商用结论另做许可核查。
+4. 模型与管线：基线为 pyannote/speaker-diarization-3.1（含 segmentation-3.0、WeSpeaker 嵌入、AHC 聚类）；最终管线必须能在单卡 16GB 内推理；不得用付费 API；如使用 LLM 做错误分析，只允许离线分析，不得进入推理主链路，且要单列成本。
+5. 不得靠无限集成刷分：多模型投票、多个聚类配置取最优等必须报告总推理成本与参数预算；主结果必须给出单管线可复现配置。
+6. 不破坏项：任何改进不得让关键子集（重叠、多人、远场、短 turn）DER 退化超过 2 个百分点；退化必须报告。
+7. 可复现：固定 seed、config、RTTM/UEM/音频 hash、代码 commit、依赖版本；关键结论能回到 run_id。
+8. 禁止：训练 / 调参用测试集；主结果用 oracle VAD / 说话人数 / 边界；改 collar / UEM / 重叠策略追指标；用脚本自测冒充模型效果；把未支持的场景算进 1%。
+
+5. 止损与升级
+
+全局最高优先级；与其他规则冲突时以此为准。
+
+1. 单方向连续 3 轮无提升：不得立即终止；写出该路线尚未被证伪的核心假设，针对它再做一次变体；仍无提升，停止该方向并归档，保留记录，允许后续复活。
+2. 单轮 smoke 失败超过 3 次：回滚到最近可用基线；不要在同一失败配置上反复烧预算。
+3. 预算消耗达 50% 仍未接近目标：输出中期复盘，并完成一次二选一决策——「当前最好方案的哪条支线值得再烧剩余预算的 30%」或「全部推翻重来，基于证据说明理由」；约束调整建议写入复盘，本轮口径绝不动。
+4. 禁止为追指标改动评测集、collar、UEM、重叠策略或说话人映射；发现即终止。
+5. P0 基线 DER 高于 20%，或最佳结果与 1% 差距大于 5 个百分点：必须做可行性复盘；可以提出更窄的目标分布或分阶段目标，但不得在未说明的情况下把 1% 改成更宽松的指标。
+6. 主结果的提升只来自 oracle VAD / oracle 说话人数 / oracle 边界：不算达标；把这些结果移到诊断表，并重新给出端到端结果。
+7. 混淆（confusion）占主导：优先查嵌入、聚类、说话人数与重分段；漏检 / 误报占主导：优先查 VAD、分段、collar 与 UEM；重叠段占主导：单独报告，不得用忽略重叠来掩盖。
+8. 任一关键子集 DER 退化超过 2 个百分点：停止加注，先做单变量回滚与对照，确认不是域偏移或数据泄漏。
+
+6. 搜索空间
+
+0. 否定空间（已验证或先验不可行）
+
+- 不训练 / 不调参测试集；不用测试集选阈值、说话人数或 early stopping。
+- 主结果不用 oracle VAD、oracle 说话人数、oracle 边界、参考 RTTM 的任何信息。
+- 不改 collar、UEM、重叠策略、说话人映射来追指标。
+- 不用未核验的数据镜像；不绕过 gating / license。
+- 不把 clip 级说话人分类结果直接当 turn 级日志化。
+- 不假设「说话人数已知」；主结果必须估计说话人数。
+- 不用无限集成或多配置取最优而不报成本。
+
+1. 先验空间（优先验证）
+
+- pyannote 3.1 基线 + 分段微调 + 嵌入微调 + 聚类（AHC / VBx）+ 重分段。
+- 目标域数据混入训练；按 session 分组；重叠段单独诊断。
+- 先跑通基线，再逐项加改动；每次只改一个因素。
+- 用 dev 选阈值与说话人数策略，测试只做最终验收。
+
+2. 借鉴空间
+
+- 说话人验证：嵌入微调、PLDA、score calibration。
+- ASR / 语音活动检测：VAD、端点、重叠处理。
+- 聚类：AHC、谱聚类、VBx、贝叶斯说话人数估计。
+- 声学事件检测：重叠语音、噪声与远场处理。
+- 主动学习：挑最有价值的 session 做人工复核或微调。
+
+3. 创造空间（若先验不足）
+
+- 重叠感知的两阶段：先检测重叠，再分别聚类。
+- 用合成多人混合数据做课程学习（真实 RTTM 锚定）。
+- 用 LLM 做离线错误归因与实验提议（不进入推理）。
+- 跨数据集域适应：先粗调，再目标域小样本微调。
+- 置信度驱动的自训练（伪 RTTM 只进训练，不进测试）。
+
+7. 执行要求
+
+1. 复杂任务先 /plan：读模板、ASR 设计、多 Goal 方案、pyannote 文档；写 PLAN.md（目标、冻结口径、预算、路线、实验矩阵），再开工；首轮规划完成后允许边做边修正理解。
+2. 进度写入 PLAN.md / PROGRESS.md / EXPERIMENTS.md：EXPERIMENTS.md 为唯一实验账本，每个实验一行——假设（注明来源：直觉 / 文献 / 历史失败 / 跨界类比）、配置、结果、当时的判断；每轮实验结束写入，无论成败。保证可审计、可复盘。
+3. 定位卡点：诊断 badcase → 提出假设 → 小规模验证 → 记入实验账本 → 回到诊断。每轮结束输出：本轮结论 / 违和感清单更新 / 下一步假设及理由。
+4. 用探针代替全量实验：用 smoke test 把每个假设的验证成本压到最低，如 1-2 个 session、短训练、代理指标（dev DER 替代测试 DER）。任何假设必须先过探针，探针不过不许上全量。
+5. 用假设组合投资，而不是单线程深挖：同时持有 3-4 条路线（数据、分段、嵌入、聚类/重分段各一），按证据动态调配预算——表现好的加码，差的减码但不清零（停止加注、保留记录、允许复活）。
+6. 强制分叉 + 强制收敛：每个周期（例如 5 轮）内自由发散，至少产出 3 个不同分支；周期末强制收敛：分支减半，被砍分支停止加注、保留记录、允许复活，留下的分支进入下一轮。先验命中且证据明确时可豁免分叉义务。
+7. 分阶段策略：总预算前半程以发散探索为主，后半程收敛到最优路线，转入最小改动微调。
+8. 设硬性决策点，不设软性进度汇报：每个决策点必须二选一——「当前最好方案的哪条支线值得再烧剩余预算的 30%」或「全部推翻重来，基于证据说出推翻理由」。每个决策点强制一次真正的选择，拖延成本显性化。
+
+8. 创造力
+
+1. 携带违和感：在解决具体问题前，先列出当前方案中「让你感到别扭」的细节，哪怕与当前目标无关。至少写 5 条，例如：1% 的目标分布还没定义；DER 对 collar 和重叠极敏感；说话人数估计可能比聚类更关键；短 turn 与远场会主导错误；oracle 诊断容易让人误以为端到端已达标；公开 benchmark 的 1% 与业务场景的 1% 不是一回事。每轮更新。
+2. 浸泡而非检索：动手前先读 pyannote 文档与 DER 原始定义，听 10 段不同数据集的音频（干净 / 远场 / 重叠 / 多人），看真实 RTTM 的 turn 结构，而不是只搜结论。
+3. 跨界映射：至少从一个无关领域借用一个结构或机制来类比当前问题，并写明「这个领域是如何解决类似张力的」；借用的机制作为假设来源计入实验账本。例如把说话人日志化类比成「带时间边界的事件聚类」，或把说话人数估计类比成「模型选择」。
+4. 先做后懂：当全新灵感觉细节模糊时，不要等想清楚再动手。先跑通 1 个 session 的基线 + 评测闭环，在修改和观察中修正理解。允许问题理解与方案共同演化，但评测集与指标口径绝不随之变动。
+5. 保留无用信息：把暂时用不上的观察、失败的尝试、跑偏的想法显式记录进实验账本，禁止丢弃，并定期回看。看似不起眼的信息，可能是解题的方案。
+6. 终止前的变体再试：连续失败 3 轮后，先指出该路线尚未被证伪的核心假设，针对它再验证一次，仍无提升即停止归档。再试仅一次机会。
+
+9. 任务分解与管线
+
+以下顺序是建议，不是死板流程；但 P0 的冻结与基线必须先完成。
+
+9.1 P0：协议冻结与基线
+
+- 读：Goal 模板、ASR 设计文档、多 Goal 方案、任务目录说明、pyannote 官方文档与 DER 定义。
+- 选目标数据集：先列出候选（AMI、DIHARD III、VoxConverse、AliMeeting、AISHELL-4），逐个确认 license、RTTM/UEM、语言、说话人数、重叠比例、远场/近场。P0 只选 1-2 个作为主目标，其余作为诊断或迁移。
+- 冻结 DER 协议：collar、UEM、skip_overlap、说话人映射、评分工具版本、是否忽略某些说话人；写进 PLAN.md，后续不得改。
+- 跑 pyannote 3.1 基线：固定版本、参数、设备；输出 RTTM；报告 miss / false alarm / confusion、JER、说话人数误差。
+- 可行性判断：若基线 > 20% 或与 1% 差距 > 5 个百分点，写 feasibility.md：差距来自哪里、需要多少数据/算力、1% 是否只对更窄分布成立。
+- 产出 baseline.json（含所有计数、协议、配置、RTTM hash）。
+
+9.2 数据管线
+
+- 候选：AMI、DIHARD III、VoxConverse、AliMeeting、AISHELL-4；可补充中文会议、客服、播客等授权数据。不要只依赖一个镜像。
+- 每个数据集核验：license、gating、音频权利、RTTM 质量、UEM 是否存在、session 数、总时长、说话人数分布、重叠比例、语言、通道。
+- 划分：按 session / recording 分组，禁止同一 session 切片跨 train/dev/test；说话人尽量 disjoint；报告无法保证的部分。
+- 清洗：音频解码、16kHz 单声道、时长、削波、静音、RTTM 格式、负时长、重叠 turn、缺失 UEM、重复 session；异常样本隔离并记录。
+- 输出：audio_manifest.jsonl、rttm_manifest.jsonl、uem_manifest.jsonl、license_registry.json、quality_report.json。
+- 数据规模：P1 先用 1-2 个 session 做 smoke；P2 再用完整 train/dev；测试集只评不训。
+
+9.3 基线管线
+
+- pyannote/speaker-diarization-3.1：segmentation-3.0 + WeSpeaker 嵌入 + AHC；记录 pipeline 版本、模型 hash、参数、设备。
+- 推理：Pipeline.from_pretrained("pyannote/speaker-diarization-3.1")；gated 时由用户授权，不得绕过；输出 RTTM。
+- 主结果不使用 num_speakers 真值；说话人数由管线估计。若数据已知人数，单独做 oracle 诊断。
+- 诊断：oracle VAD、oracle 说话人数、oracle 边界；分别报告，不与主结果混算。
+- 错误分解：miss / false alarm / confusion 的时长与占比；按 session、说话人数、重叠比例分层。
+
+9.4 训练 / 调优管线
+
+- 分段微调：pyannote/segmentation-3.0（powerset），在 train 上微调，dev 选 epoch；数据增强（增益、噪声、混响、速度）；不碰测试。
+- 嵌入微调：WeSpeaker ResNet34 或 ECAPA，说话人分类 / AAM softmax / triplet；2-4 秒片段；按 speaker 分组；域内小样本微调。
+- 聚类：AHC 阈值、VBx、说话人数估计；只在 dev 上扫；记录每个配置的成本。
+- 重分段：用嵌入对 turn 边界重打分；处理短 turn 与重叠。
+- 混合：先基线，再一次只改一个组件；real + 合成混合时报告比例；合成只用于训练。
+- 保存：checkpoint、config、metrics、git commit、数据 hash、运行命令。
+
+9.5 评测与误差分析
+
+- 官方/标准工具：pyannote.metrics 的 DiarizationErrorRate；collar、UEM、skip_overlap 按冻结协议；不要自己重写 DER。
+- 报告：DER、miss、false alarm、confusion、JER、说话人数误差；按 session、说话人数、重叠比例、数据源分层。
+- 聚合：先累加各 session 的 miss / FA / confusion 时长，再除以总参考语音时长；不要对每 session DER 直接平均。
+- 不确定性：按 session 分组 bootstrap（至少 1000 次）给 DER 差值 95% 区间；报告配对比较。
+- 诊断：oracle VAD / 说话人数 / 边界单独表；明确标注「非端到端」。
+- 污染：测试音频 hash 与训练集比对；检查同 session / 同说话人 / 同节目泄漏；报告无法排除的预训练污染。
+- 每次测试集评测记录访问次数与用途；不得用逐 session 错误反复调参。
+
+9.6 实验矩阵（总数 ≤ 10）
+
+1. 基线：pyannote 3.1 默认参数，冻结测试，P0 第一次。
+2. 分段微调：只改 segmentation，其他冻结，dev 选 epoch。
+3. 嵌入微调：只改 embedding，其他冻结。
+4. 聚类：AHC 阈值扫描 vs VBx；dev 选配置。
+5. 重分段：在最好聚类上加 resegmentation。
+6. 增强：噪声 / 混响 / 速度，只进训练。
+7. 域混合：目标域小样本 + 通用数据；报告比例。
+8. oracle 诊断：oracle VAD / 说话人数 / 边界，只做诊断。
+9. 全量最好配置：real + 合成 + 微调，测试一次。
+10. 最终复核：固定候选，测试最后一次，写报告。
+
+假设：
+
+- H1：目标域分段微调能显著降低 miss / false alarm。
+- H2：嵌入微调能显著降低 confusion，尤其是多人、短 turn。
+- H3：VBx 或更好的说话人数估计能降低说话人数错带来的 DER。
+- H4：重叠感知 / 重分段对重叠比例高的子集有效，对干净子集不退化。
+- H5（可选）：1% 需要多项改动叠加；单点改动不足以达标。
+
+每个假设在 EXPERIMENTS.md 中一行，写清来源（直觉 / 文献 / 历史失败 / 跨界类比）。
+
+10. 关键实现细节
+
+10.1 DER 协议
+
+- 公式：DER =（miss + false alarm + confusion）/ total reference speech。
+- collar：主协议 0.25 秒；不要用 0.5 秒或自适应 collar 偷分。
+- UEM：只评 UEM 覆盖区域；没有 UEM 时必须在 PLAN.md 说明替代规则。
+- 重叠：主协议 skip_overlap=False；另报 skip_overlap=True 作为辅助。两者不能混成一个数。
+- 说话人映射：用匈牙利算法或工具内置最优映射；报告映射后的 confusion。
+- 评分工具：固定 pyannote.metrics 版本；保存 RTTM 与评分命令；不要自己实现 DER。
+- 报告计数：miss / FA / confusion / total 的秒数与百分比；只报 DER 不够。
+
+10.2 pyannote 基线配方
+
+    from pyannote.audio import Pipeline
+    pipeline = Pipeline.from_pretrained("pyannote/speaker-diarization-3.1")
+    pipeline.to("cuda")
+    diarization = pipeline("audio.wav")   # 主结果不传 num_speakers
+    with open("pred.rttm", "w") as f:
+        diarization.write_rttm(f)
+
+- 记录 pipeline 版本、模型 hash、参数、设备、推理时间。
+- gated 模型需要用户授权；不得绕过或使用未授权镜像。
+- num_speakers 只在 oracle 诊断中使用；主结果由管线估计。
+- 先跑 1 个 session 验证 RTTM 格式与评分，再跑全量。
+
+10.3 数据 schema
+
+audio_manifest.jsonl：
+
+  sample_id, dataset_id, revision, split, audio_uri, sha256, duration_sec,
+  language, channel, session_id, speaker_count, overlap_ratio, license_id,
+  gating, license_ok
+
+rttm_manifest.jsonl：
+
+  session_id, rttm_uri, sha256, num_speakers, reference_version, license_id
+
+uem_manifest.jsonl：
+
+  session_id, uem_uri, sha256, regions
+
+10.4 微调配方（建议起点）
+
+- 分段：5 秒窗口、powerset、batch 16-32、lr 1e-4 至 5e-5、1-3 epochs、warmup 5%、bf16；dev 选 epoch；增强轻噪声 / 混响。
+- 嵌入：2-4 秒片段、AAM softmax、margin 0.2、lr 1e-4、1-3 epochs；按 speaker 分组；域内小样本。
+- 聚类：AHC 阈值 0.5-0.9 扫描；VBx 用 dev 选参数；说话人数估计与阈值分开报告。
+- 重分段：只在 dev 上确认收益；测试不调。
+- 所有配置固定 seed；至少 2 个 seed 验证稳定性。
+
+10.5 建议目录
+
+  runs/diarization-001/
+  ├── PLAN.md
+  ├── PROGRESS.md
+  ├── EXPERIMENTS.md
+  ├── REPORT.md
+  ├── configs/
+  ├── src/
+  │   ├── survey_data.py
+  │   ├── acquire.py
+  │   ├── clean_rttm.py
+  │   ├── validate_data.py
+  │   ├── run_baseline.py
+  │   ├── finetune_segmentation.py
+  │   ├── finetune_embedding.py
+  │   ├── cluster.py
+  │   ├── evaluate.py
+  │   └── analyze_errors.py
+  ├── manifests/
+  ├── results/
+  └── lineage/
+
+音频、权重、完整数据放仓库外或 gitignore 目录；仓库内只保留 manifest、配置、脱敏指标和可公开说明。
+
+10.6 常见坑
+
+- 只看 DER 不看 miss / FA / confusion，无法知道该改哪里。
+- 对每 session DER 直接平均，而不是按总时长聚合。
+- 测试集上调聚类阈值 / 说话人数 / collar。
+- 用 oracle VAD 或 oracle 说话人数跑出「1%」，却当成端到端结果。
+- 不同数据集、不同 collar、不同重叠策略混算。
+- RTTM 格式错误、负时长、turn 重叠未处理。
+- 同 session 切片跨 train/test，造成泄漏。
+- 只报最好 seed / 最好配置，不报失败。
+
+11. 交付物与汇报格式
+
+REPORT.md 固定结构：
+
+1. 结论摘要：达标 / 未达标 / 不确定；一句话说清最强证据与最大限制。
+2. 冻结口径与基线：目标数据集、collar、UEM、重叠策略、评分工具、baseline 计数。
+3. 数据：来源、许可、规模、session / 说话人分布、重叠比例、缺口。
+4. 方法：基线管线、分段/嵌入/聚类/重分段配置、训练数据与 seed。
+5. 结果：主表（baseline vs candidate，DER / miss / FA / confusion / JER / 说话人数）、消融、分 session、分重叠、分说话人数。
+6. 误差分析：漏检、误报、混淆、说话人数错、短 turn、重叠、域偏移；每类例子与计数。
+7. 成本：下载、GPU / CPU、训练 / 评测次数、人工复核。
+8. 失败与限制：失败实验、数据缺口、污染风险、许可限制、1% 的适用范围。
+9. 下一步：最有价值的 1-3 个实验，以及需要用户提供的数据 / 算力 / 授权。
+
+汇报纪律：
+
+- 不只报最好一次；所有 run（含失败）都在 EXPERIMENTS.md，REPORT 汇总时引用 run_id。
+- 不把「dev DER 提升」说成「测试集达标」；不把「oracle 诊断」说成「端到端 1%」。
+- 不把不同数据集、不同 collar、不同重叠策略的数字混成一个总分。
+- 所有表格给计数（秒数 / 百分比），不只给 DER；小样本子集标注「证据不足」。
+- 明确写出 1% 适用的目标分布；超出该分布的结论一律标注「未验证」。
+
+参考
+
+- Goal 模板：仓库内 Goal 模板
+- ASR 迭代设计：仓库内 ASR 设计文档
+- 多 Goal 方案：仓库内多 Goal 设计文档
+- 任务目录：仓库内任务目录
+- pyannote.audio：https://github.com/pyannote/pyannote-audio
+- pyannote 说话人日志化 3.1：https://huggingface.co/pyannote/speaker-diarization-3.1
+- pyannote 分段 3.0：https://huggingface.co/pyannote/segmentation-3.0
+- pyannote.metrics：https://pyannote.github.io/pyannote-metrics/
+- WeSpeaker：https://github.com/wenet-e2e/wespeaker
+- VBx：https://github.com/BUTSpeechFIT/VBx
+- AMI Corpus：https://groups.inf.ed.ac.uk/ami/corpus/
+- VoxConverse：https://github.com/joonson/voxconverse
+- AISHELL-4：https://www.openslr.org/111/
+- DIHARD III：https://dihardchallenge.github.io/dihard3/
+- AliMeeting：https://www.modelscope.cn/datasets/modelscope/AliMeeting
