@@ -120,10 +120,11 @@
 
 当前内容：
 
+- [ROI 实验 Goal 模板](roi-goal.zh.txt)：大模型作为改进器，优化其他任务模型；按“做 / 评 / 改 / 留”组织。
 - [任务定义：NV-ASR](tasks/nvasr.txt)：可直接复制的纯文本 Goal 规格。
 - [任务定义：说话人日志化](tasks/diarization.txt)：DER ≤ 1% 的可复制 Goal 规格。
 - [ASR 链路设计](tasks/ASR-design.zh.md)：数据、伪标签、训练、独立评测及回滚。
 
-目前仅有设计资料与任务定义，尚未运行验证实验。后续可继续在 tasks/ 下新增任务；真实实验需先落实数据、许可、预算和冻结评测口径。
+目前仅有设计资料、任务定义与模板，尚未运行验证实验。后续可继续在 tasks/ 下新增任务；真实实验需先落实数据、许可、预算和冻结评测口径。
 
 共享方法见 [RSI 研究资料](../RSI-Research/README.md)，任务指令见 [纯文本 Goal 模板](../RSI-Template/goal.zh.txt)。

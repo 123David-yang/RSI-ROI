@@ -8,7 +8,7 @@
 
 **Recursive Self-Improvement & Recursive Other-Improvement**
 
-[Research direction](RSI-Research/design/research-direction.zh.md) · [Experiment template](RSI-Template/goal.zh.txt) · [Cross-task evolution](RSI-Research/design/multi-goal-rsi.zh.md) · [First testbed: ASR design](ROI/tasks/ASR-design.zh.md)
+[Research direction](RSI-Research/design/research-direction.zh.md) · [Experiment template](RSI-Template/goal.zh.txt) · [ROI Goal template](ROI/roi-goal.zh.txt) · [Cross-task evolution](RSI-Research/design/multi-goal-rsi.zh.md) · [First testbed: ASR design](ROI/tasks/ASR-design.zh.md)
 
 **Research design stage · Maintained by David**
 
@@ -94,6 +94,7 @@ The linked research documents below are currently in Chinese.
 | [ROI model and task catalog](ROI/README.md) | Candidate small-model and domain-task directions (Chinese) |
 | [Research direction](RSI-Research/design/research-direction.zh.md) | The two improvement paths, the role of Goal mode, and the first ASR study |
 | [Experiment Goal template](RSI-Template/goal.zh.txt) | Objectives, budgets, search spaces, stopping rules, and experiment records |
+| [ROI experiment Goal template](ROI/roi-goal.zh.txt) | Four-module template for improving other task models with large models: do / evaluate / change / retain |
 | [Eight RSI modules and template analysis](RSI-Research/design/system-modules.zh.md) | System responsibilities, the recursive loop, and extensions to the template |
 | [Multi-Goal RSI proposal](RSI-Research/design/multi-goal-rsi.zh.md) | Task switching, improver comparisons, diffs, transfer tests, and inheritance |
 | [First testbed: ASR design](ROI/tasks/ASR-design.zh.md) | Data, training, evaluation, and iteration for speech recognition |

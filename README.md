@@ -8,7 +8,7 @@
 
 **Recursive Self-Improvement & Recursive Other-Improvement**
 
-[研究定位](RSI-Research/design/research-direction.zh.md) · [实验模板](RSI-Template/goal.zh.txt) · [多任务进化](RSI-Research/design/multi-goal-rsi.zh.md) · [首个场景：ASR 设计](ROI/tasks/ASR-design.zh.md)
+[研究定位](RSI-Research/design/research-direction.zh.md) · [实验模板](RSI-Template/goal.zh.txt) · [ROI Goal 模板](ROI/roi-goal.zh.txt) · [多任务进化](RSI-Research/design/multi-goal-rsi.zh.md) · [首个场景：ASR 设计](ROI/tasks/ASR-design.zh.md)
 
 **研究设计阶段 · 中文笔记 · 维护者 David**
 
@@ -92,6 +92,7 @@ E₁ 与 E₂ 在相同资源下比较，并检查跨任务迁移与回归
 | [ROI 模型类型与方向清单](ROI/README.md) | 各领域可以改进的小模型和场景模型 |
 | [RSI-ROI 研究定位](RSI-Research/design/research-direction.zh.md) | 两条改进路径、Goal 的角色与首个 ASR 验证方向 |
 | [实验 Goal 模板](RSI-Template/goal.zh.txt) | 可复用的目标、预算、搜索空间、止损和实验记录规范 |
+| [ROI 实验 Goal 模板](ROI/roi-goal.zh.txt) | 大模型改进其他小模型的四元模块模板：做 / 评 / 改 / 留 |
 | [RSI 系统八模块与模板分析](RSI-Research/design/system-modules.zh.md) | 系统职责、递归闭环及现有模板的扩展方向 |
 | [多 Goal RSI 方案](RSI-Research/design/multi-goal-rsi.zh.md) | 任务切换、改进器竞争、Diff、迁移验证和继承 |
 | [首个场景：ASR 设计](ROI/tasks/ASR-design.zh.md) | 面向语音识别的数据、训练、评测和迭代链路 |
